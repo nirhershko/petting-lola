@@ -1274,3 +1274,30 @@ html, body {
   background: rgba(31, 83, 88, 0.13);
   color: var(--teal);
 }
+
+.journal-footer {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(52, 38, 30, 0.09);
+  display: flex;
+  justify-content: flex-end;
+}
+
+.reset-link-btn {
+  border: none;
+  background: transparent;
+  color: var(--ink-soft);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+  opacity: 0.75;
+  transition: opacity 0.16s ease, color 0.16s ease;
+}
+
+.reset-link-btn:hover {
+  opacity: 1;
+  color: var(--rose-deep);
+}

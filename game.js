@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const HEARTS_FOR_PUPPIES = 50;
+  const HEARTS_FOR_PUPPIES = 250;
 
   // Crisp inline SVG icons (avoids missing-glyph tofu boxes for newer Unicode emojis on Windows)
   const COIN_SVG = `<span class="inline-svg" aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none"><circle cx="12" cy="12" r="10" fill="#f6c34d" stroke="#b47412" stroke-width="2"/><circle cx="12" cy="12" r="7.2" fill="#ffe28a"/><ellipse cx="12" cy="14" rx="2.9" ry="2.3" fill="#a8650a"/><circle cx="9.1" cy="10.4" r="1.25" fill="#a8650a"/><circle cx="11" cy="9" r="1.25" fill="#a8650a"/><circle cx="13" cy="9" r="1.25" fill="#a8650a"/><circle cx="14.9" cy="10.4" r="1.25" fill="#a8650a"/></svg></span>`;
@@ -15,12 +15,12 @@
       shortName: 'Ball',
       emoji: '🎾',
       iconHtml: '🎾',
-      price: 15,
+      price: 25,
       perkHtml: `+3 ♥ &amp; +4 ${COIN_SVG} per toss`,
       desc: 'Bouncy fetch fun across the sunlit café floor!',
       type: 'active',
-      cooldown: 2.6,
-      affectionGain: 15,
+      cooldown: 4.0,
+      affectionGain: 12,
       heartReward: 3,
       coinReward: 4
     },
@@ -30,12 +30,12 @@
       shortName: 'Duck',
       emoji: '🦆',
       iconHtml: '🦆',
-      price: 35,
+      price: 65,
       perkHtml: `+5 ♥ &amp; +6 ${COIN_SVG} per squeak`,
       desc: 'Squeak-squeak! Lola and the pups adore this plush duck.',
       type: 'active',
-      cooldown: 3.0,
-      affectionGain: 20,
+      cooldown: 5.0,
+      affectionGain: 16,
       heartReward: 5,
       coinReward: 6
     },
@@ -45,13 +45,13 @@
       shortName: 'Rope',
       emoji: '🐾',
       iconHtml: ROPE_SVG,
-      price: 60,
-      perkHtml: `+7 ♥ &amp; +8 ${COIN_SVG} per tug`,
+      price: 120,
+      perkHtml: `+8 ♥ &amp; +8 ${COIN_SVG} per tug`,
       desc: 'Playful braided rope tug-of-war bursts of pure joy!',
       type: 'active',
-      cooldown: 3.4,
-      affectionGain: 24,
-      heartReward: 7,
+      cooldown: 6.0,
+      affectionGain: 20,
+      heartReward: 8,
       coinReward: 8
     },
     {
@@ -60,7 +60,7 @@
       shortName: 'Cushion',
       emoji: '👑',
       iconHtml: '👑',
-      price: 90,
+      price: 200,
       perkHtml: '2× Hearts forever!',
       desc: 'Golden café luxury that doubles all Hearts earned everywhere.',
       type: 'passive'
@@ -310,6 +310,7 @@
   const familyJournalBanner = document.getElementById('family-journal-banner');
   const spotsCount = document.getElementById('spots-count');
   const spotsList = document.getElementById('spots-list');
+  const btnResetSave = document.getElementById('btn-reset-save');
 
   const BRUSH_CURSOR_SVG = `<svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17c-1.5 1.5-1.5 3.5 0 4s3.5 0 5-1.5l3-3-5-5-3 3c-1.5 1.5 0 2.5 0 2.5z" fill="#d99752" stroke="#5b3614" stroke-width="1.6"/><ellipse cx="15.5" cy="8.5" rx="5.5" ry="4" transform="rotate(45 15.5 8.5)" fill="#f4ca82" stroke="#5b3614" stroke-width="1.6"/><path d="M13 7l4 4M15 5.5l3.5 3.5M11.5 9l3.5 3.5" stroke="#5b3614" stroke-width="1.4"/></svg>`;
 
@@ -386,6 +387,7 @@
     lastWhisperAt: 0,
     lastHeartAt: 0,
     lastGentleHintAt: 0,
+    lastBoopRewardAt: 0,
     blissFocusTime: 0,
 
     // Spring lean-into-hand physics
@@ -543,8 +545,22 @@
 
     if (prev < HEARTS_FOR_PUPPIES && save.hearts >= HEARTS_FOR_PUPPIES && !save.hasPuppies) {
       triggerPuppiesArrival();
-    } else if (total >= 3) {
-      spawnWhisper(`+${total} ♥`, originNx, Math.max(0.18, originNy - 0.06), 'rose');
+    } else {
+      if (!save.hasPuppies) {
+        if (prev < 50 && save.hearts >= 50) {
+          showToast('♥ 50 Hearts! Lola trusts you deeply!');
+          audio.playAffectionChime(false);
+        } else if (prev < 120 && save.hearts >= 120) {
+          showToast('♥ 120 Hearts! Lola is glowing with happiness!');
+          audio.playAffectionChime(false);
+        } else if (prev < 200 && save.hearts >= 200) {
+          showToast('♥ 200 Hearts! Something magical is almost here…');
+          audio.playAffectionChime(false);
+        }
+      }
+      if (total >= 3) {
+        spawnWhisper(`+${total} ♥`, originNx, Math.max(0.18, originNy - 0.06), 'rose');
+      }
     }
     updateUI();
   }
@@ -620,7 +636,7 @@
       }, i * 45);
     }
 
-    showToast('🐶 50 ♥ reached! Lola welcomed 3 adorable puppies!');
+    showToast('🐶 250 ♥ reached! Lola welcomed 3 adorable puppies!');
     updateUI();
 
     // Open the heartfelt celebration modal after a brief beat so you see the burst
@@ -667,10 +683,10 @@
       if (spotMeta) {
         save.discovered.push(zone.id);
         persistSave();
-        showToast(`🐾 Found spot: ${spotMeta.label}! (+4 ♥, +6 coins)`);
+        showToast(`🐾 Found spot: ${spotMeta.label}! (+3 ♥, +6 coins)`);
         audio.playAffectionChime(false);
         addAffection(6);
-        earnHearts(4, state.nx, state.ny);
+        earnHearts(3, state.nx, state.ny);
         spawnFloatingCoin(state.px, state.py, 6);
       }
     }
@@ -852,11 +868,11 @@
     spawnKissStamp(kissPt.x, kissPt.y);
 
     // Reward Hearts + sparkling Paw Coin shower!
-    earnHearts(10, 0.5, 0.28);
-    for (let c = 0; c < 5; c++) {
+    earnHearts(8, 0.5, 0.28);
+    for (let c = 0; c < 4; c++) {
       setTimeout(() => {
-        const cp = artToScreen(0.34 + c * 0.08, 0.54);
-        spawnFloatingCoin(cp.x, cp.y, 4);
+        const cp = artToScreen(0.36 + c * 0.09, 0.54);
+        spawnFloatingCoin(cp.x, cp.y, 3);
       }, c * 95);
     }
 
@@ -948,7 +964,7 @@
   function tossTreat() {
     if (state.treatCooldown > 0) return;
     audio.ensureContext();
-    state.treatCooldown = 2.2;
+    state.treatCooldown = 3.5;
     actionTreatBtn.classList.add('cooldown');
     dismissIntro();
 
@@ -984,9 +1000,9 @@
     if (familySnack) audio.playPuppyYip(1.05);
     spawnWhisper(familySnack ? '*crunch!* Treats for everyone! 🦴' : '*crunch crunch!* YUM! 🦴', artPt.ix, Math.max(0.22, artPt.iy - 0.12), 'gold');
 
-    spawnFloatingCoin(x, y, 4);
-    earnHearts(3, artPt.ix, artPt.iy);
-    addAffection(16);
+    spawnFloatingCoin(x, y, 3);
+    earnHearts(2, artPt.ix, artPt.iy);
+    addAffection(12);
 
     state.targetLeanY = -6;
     setTimeout(() => { state.targetLeanY = 0; }, 220);
@@ -999,13 +1015,20 @@
     persistSave();
     audio.playBoop();
     recordSpotDiscovery({ id: 'nose' });
-    state.lastPetTime = performance.now();
+    const now = performance.now();
+    state.lastPetTime = now;
 
     const pt = artToScreen(ix, iy);
     for (let i = 0; i < 7; i++) spawnSparkle(pt.x, pt.y, false);
     spawnHeart(pt.x, pt.y - 10, 16, '#e86578');
-    spawnFloatingCoin(pt.x, pt.y, 3);
-    earnHearts(2, ix, iy);
+
+    // Gentle cooldown on boop rewards so rapid tapping stays playful without skipping progression
+    if (now - state.lastBoopRewardAt >= 1500) {
+      state.lastBoopRewardAt = now;
+      spawnFloatingCoin(pt.x, pt.y, 2);
+      earnHearts(1, ix, iy);
+      addAffection(5);
+    }
 
     const lines = ['*boop!* 🐽', 'boop the snoot!', '*happy sniff*', 'hehe! ♥'];
     spawnWhisper(lines[Math.floor(Math.random() * lines.length)], ix, iy - 0.08, 'rose');
@@ -1017,7 +1040,6 @@
       state.targetLeanRot = 0;
     }, 180);
 
-    addAffection(7);
     updateUI();
   }
 
@@ -1338,29 +1360,30 @@
       }
 
       const toolMult = state.tool === 'brush' ? 1.18 : 1.0;
-      const gain = (dist / stageW) * 26 * zone.multiplier * quality * toolMult;
+      const gain = (dist / Math.max(360, stageW)) * 15 * zone.multiplier * quality * toolMult;
       addAffection(gain);
 
       if (zone.blissBias) {
         state.blissFocusTime = Math.min(3, state.blissFocusTime + dist / 240);
       }
 
-      // Accumulate strokes, Paw Coins, and Hearts smoothly!
+      // Accumulate strokes, Paw Coins, and Hearts at a cozy, rewarding pace
+      const strideBase = Math.max(420, stageW);
       state.strokeAccum += dist;
-      if (state.strokeAccum > stageW * 0.14) {
+      if (state.strokeAccum > strideBase * 0.16) {
         state.strokeAccum = 0;
         save.strokes += 1;
         if (save.strokes % 4 === 0) persistSave();
       }
 
       state.coinStrokeAccum += dist * quality;
-      if (state.coinStrokeAccum > stageW * 0.28) {
+      if (state.coinStrokeAccum > strideBase * 0.55) {
         state.coinStrokeAccum = 0;
-        spawnFloatingCoin(state.px, state.py, zone.isPuppy ? 4 : 3);
+        spawnFloatingCoin(state.px, state.py, zone.isPuppy ? 3 : 2);
       }
 
       state.heartStrokeAccum += dist * quality * toolMult;
-      if (state.heartStrokeAccum > stageW * 0.38) {
+      if (state.heartStrokeAccum > strideBase * 1.15) {
         state.heartStrokeAccum = 0;
         earnHearts(1, state.nx, state.ny);
       }
@@ -1567,6 +1590,12 @@
   btnSpots.addEventListener('click', openJournal);
   modalClose.addEventListener('click', () => modal.classList.add('hidden'));
   modal.addEventListener('click', (e) => { if (e.target === modal) modal.classList.add('hidden'); });
+
+  btnResetSave.addEventListener('click', () => {
+    if (!window.confirm('Reset all Hearts, Paw Coins, Toys, and Puppies to start a fresh playthrough?')) return;
+    try { localStorage.removeItem(SAVE_KEY); } catch (_) {}
+    window.location.reload();
+  });
 
   window.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') { closeAllModals(); return; }

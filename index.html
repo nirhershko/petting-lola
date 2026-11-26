@@ -48,7 +48,7 @@
       <!-- Subtle initial onboarding prompt (fades out once you stroke Lola) -->
       <div id="intro-hint" class="intro-hint">
         <span class="intro-hand">✨</span>
-        <span>Stroke Lola gently to earn Paw Coins &amp; Hearts — collect 50 ♥ for a sweet surprise!</span>
+        <span>Stroke Lola gently to earn Paw Coins &amp; Hearts — collect 250 ♥ for a sweet surprise!</span>
       </div>
 
       <!-- Top-Left HUD: Lola's Mood, Hearts, Coins & Affection Meter -->
@@ -60,9 +60,9 @@
               <span id="mood-pill" class="mood-pill">Cozy &amp; Calm</span>
             </div>
             <div class="currency-group">
-              <div id="heart-badge" class="bond-badge" title="Hearts collected (50 ♥ unlocks Lola's 3 puppies!)">
+              <div id="heart-badge" class="bond-badge" title="Hearts collected (250 ♥ unlocks Lola's 3 puppies!)">
                 <span class="heart-beat">♥</span>
-                <span id="heart-count">0/50</span>
+                <span id="heart-count">0/250</span>
               </div>
               <div id="coin-badge" class="coin-badge" title="Paw Coins for Lola's Toy Shop">
                 <span class="coin-dot inline-svg" aria-hidden="true">
@@ -87,7 +87,7 @@
 
           <div class="affection-meta">
             <span id="zone-readout" class="zone-readout">Waiting for pets…</span>
-            <span id="family-goal-text" class="bond-level-text">50 ♥ → Surprise!</span>
+            <span id="family-goal-text" class="bond-level-text">250 ♥ → Surprise!</span>
           </div>
         </div>
 
@@ -202,7 +202,7 @@
   <div id="puppies-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="puppies-title">
     <div class="modal-card puppies-modal-card">
       <div class="puppies-celebration-header">
-        <span class="celebration-tag">♥ 50 Hearts Reached ♥</span>
+        <span class="celebration-tag">♥ 250 Hearts Reached ♥</span>
         <h2 id="puppies-title">Lola Welcomed 3 Puppies!</h2>
         <p class="modal-subtitle">Your love and warmth filled the sunlit café with a happy little family.</p>
       </div>
@@ -279,6 +279,10 @@
           <div class="spots-section">
             <h3>Favorite Spots Discovered (<span id="spots-count">0</span>/6)</h3>
             <ul id="spots-list" class="spots-list"></ul>
+          </div>
+
+          <div class="journal-footer">
+            <button id="btn-reset-save" class="reset-link-btn" type="button">Reset progress &amp; replay</button>
           </div>
         </div>
       </div>

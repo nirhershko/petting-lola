@@ -2054,7 +2054,8 @@
 
   // Initial sync
   if (save.strokes > 0 || save.ownedToys.length > 0) {
-    dismissIntro();
+    state.hasPetted = true;
+    introHint.style.display = 'none';
   }
   for (const [key, img] of Object.entries(layers)) {
     img.classList.toggle('active', key === state.pose);

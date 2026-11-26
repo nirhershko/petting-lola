@@ -1,5 +1,5 @@
 // Procedural Web Audio soundscape for Petting Lola
-// Zero external files required — warm fur-stroking rustle, sighs, tail thumps, boops, treats, and chimes.
+// Zero external files required — fur rustle, sighs, tail thumps, boops, treats, coins, toys, puppy yips, and fanfares.
 
 class LolaAudio {
   constructor() {
@@ -10,6 +10,7 @@ class LolaAudio {
     this.noiseBuffer = null;
     this.lastThumpAt = 0;
     this.lastSighAt = 0;
+    this.lastYipAt = 0;
   }
 
   ensureContext() {
@@ -76,7 +77,6 @@ class LolaAudio {
     }
   }
 
-  // Continuously modulates soft fur-stroking rustle based on pointer speed
   updateStroke(speedPxPerSec, tool = 'hand', isOnLola = false) {
     if (!this.enabled || !this.ctx || !this.strokeGain) return;
     const now = this.ctx.currentTime;
@@ -95,7 +95,6 @@ class LolaAudio {
     this.strokeFilter.frequency.setTargetAtTime(targetFreq, now, 0.06);
   }
 
-  // Cute playful nose boop sound
   playBoop() {
     if (!this.ensureContext()) return;
     const now = this.ctx.currentTime;
@@ -117,7 +116,6 @@ class LolaAudio {
     osc.stop(now + 0.24);
   }
 
-  // Soft warm tail thump on the terrazzo floor
   playTailThump(intensity = 0.7) {
     if (!this.ensureContext()) return;
     const nowMs = performance.now();
@@ -143,7 +141,6 @@ class LolaAudio {
     osc.stop(now + 0.17);
   }
 
-  // Warm, cozy contented dog sigh when Lola melts into bliss
   playHappySigh() {
     if (!this.ensureContext() || !this.noiseBuffer) return;
     const nowMs = performance.now();
@@ -152,7 +149,6 @@ class LolaAudio {
 
     const now = this.ctx.currentTime;
 
-    // Breathy formant noise
     const src = this.ctx.createBufferSource();
     src.buffer = this.noiseBuffer;
 
@@ -173,7 +169,6 @@ class LolaAudio {
     src.start(now);
     src.stop(now + 0.9);
 
-    // Subtle warm low vocal hum underneath
     const hum = this.ctx.createOscillator();
     const humGain = this.ctx.createGain();
     hum.type = 'sine';
@@ -190,7 +185,6 @@ class LolaAudio {
     hum.stop(now + 0.75);
   }
 
-  // Crunchy biscuit sound when Lola catches a treat
   playTreatCrunch() {
     if (!this.ensureContext() || !this.noiseBuffer) return;
     const now = this.ctx.currentTime;
@@ -217,9 +211,116 @@ class LolaAudio {
       src.start(t, Math.random() * 0.8, 0.1);
     });
 
-    // Follow with a tiny happy chime
     this.playWarmNote(523.25, 0.34, 0.08);
     this.playWarmNote(659.25, 0.44, 0.09);
+  }
+
+  // Sparkling golden Paw Coin collect chime!
+  playCoinCollect() {
+    if (!this.ensureContext()) return;
+    this.playWarmNote(987.77, 0, 0.075);
+    this.playWarmNote(1318.51, 0.06, 0.085);
+  }
+
+  // Crisp shop purchase jingle
+  playPurchase() {
+    if (!this.ensureContext()) return;
+    [523.25, 659.25, 783.99, 1046.5].forEach((n, i) => {
+      this.playWarmNote(n, i * 0.06, 0.085);
+    });
+  }
+
+  // Bouncy tennis ball boing!
+  playBallBounce(pitchMult = 1) {
+    if (!this.ensureContext()) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(190 * pitchMult, now);
+    osc.frequency.exponentialRampToValueAtTime(340 * pitchMult, now + 0.08);
+    osc.frequency.exponentialRampToValueAtTime(220 * pitchMult, now + 0.16);
+
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(0.14, now + 0.015);
+    gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.18);
+
+    osc.connect(gain);
+    gain.connect(this.ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.2);
+  }
+
+  // Classic rubber squeaky-toy squeak!
+  playSqueak(delaySec = 0) {
+    if (!this.ensureContext()) return;
+    const t = this.ctx.currentTime + delaySec;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(1150, t);
+    osc.frequency.exponentialRampToValueAtTime(1850, t + 0.07);
+    osc.frequency.exponentialRampToValueAtTime(1320, t + 0.16);
+
+    gain.gain.setValueAtTime(0.001, t);
+    gain.gain.linearRampToValueAtTime(0.12, t + 0.025);
+    gain.gain.exponentialRampToValueAtTime(0.0008, t + 0.18);
+
+    osc.connect(gain);
+    gain.connect(this.ctx.destination);
+    osc.start(t);
+    osc.stop(t + 0.19);
+  }
+
+  // Playful rope tug shake
+  playRopeTug() {
+    if (!this.ensureContext()) return;
+    this.playTailThump(0.85);
+    this.playWarmNote(392.0, 0.08, 0.07);
+    this.playWarmNote(493.88, 0.18, 0.075);
+  }
+
+  // Tiny adorable puppy yip! (pitch varies per puppy: Milo, Sunny, Pip)
+  playPuppyYip(pitch = 1.0) {
+    if (!this.ensureContext()) return;
+    const nowMs = performance.now();
+    if (nowMs - this.lastYipAt < 420) return;
+    this.lastYipAt = nowMs;
+
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(620 * pitch, now);
+    osc.frequency.exponentialRampToValueAtTime(980 * pitch, now + 0.065);
+    osc.frequency.exponentialRampToValueAtTime(740 * pitch, now + 0.14);
+
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(0.1, now + 0.018);
+    gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.16);
+
+    osc.connect(gain);
+    gain.connect(this.ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.18);
+  }
+
+  // Joyful family celebration fanfare when Lola's 3 puppies arrive!
+  playFamilyFanfare() {
+    if (!this.ensureContext()) return;
+    const melody = [
+      { f: 392.0,  d: 0.00, g: 0.09 },
+      { f: 493.88, d: 0.09, g: 0.09 },
+      { f: 587.33, d: 0.18, g: 0.095 },
+      { f: 783.99, d: 0.28, g: 0.11 },
+      { f: 659.25, d: 0.40, g: 0.09 },
+      { f: 783.99, d: 0.50, g: 0.10 },
+      { f: 987.77, d: 0.62, g: 0.11 },
+      { f: 1174.66, d: 0.76, g: 0.10 }
+    ];
+    melody.forEach((m) => this.playWarmNote(m.f, m.d, m.g));
+    setTimeout(() => this.playPuppyYip(0.95), 420);
+    setTimeout(() => this.playPuppyYip(1.12), 860);
   }
 
   playWarmNote(freq, delaySec = 0, peakGain = 0.09) {
@@ -252,12 +353,11 @@ class LolaAudio {
     osc2.stop(t + 0.68);
   }
 
-  // Heartwarming kalimba/harp arpeggio for milestones & Lola Kiss!
   playAffectionChime(celebration = false) {
     if (!this.ensureContext()) return;
     const notes = celebration
-      ? [392.0, 493.88, 587.33, 739.99, 783.99, 987.77] // G major 9 joyful lift
-      : [440.0, 554.37, 659.25]; // Warm A major triad
+      ? [392.0, 493.88, 587.33, 739.99, 783.99, 987.77]
+      : [440.0, 554.37, 659.25];
 
     notes.forEach((n, i) => {
       this.playWarmNote(n, i * 0.075, celebration ? 0.085 : 0.065);

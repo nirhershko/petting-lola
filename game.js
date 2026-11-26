@@ -1,8 +1,69 @@
 (() => {
   'use strict';
 
+  const HEARTS_FOR_PUPPIES = 50;
+
+  // Crisp inline SVG icons (avoids missing-glyph tofu boxes for newer Unicode emojis on Windows)
+  const COIN_SVG = `<span class="inline-svg" aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none"><circle cx="12" cy="12" r="10" fill="#f6c34d" stroke="#b47412" stroke-width="2"/><circle cx="12" cy="12" r="7.2" fill="#ffe28a"/><ellipse cx="12" cy="14" rx="2.9" ry="2.3" fill="#a8650a"/><circle cx="9.1" cy="10.4" r="1.25" fill="#a8650a"/><circle cx="11" cy="9" r="1.25" fill="#a8650a"/><circle cx="13" cy="9" r="1.25" fill="#a8650a"/><circle cx="14.9" cy="10.4" r="1.25" fill="#a8650a"/></svg></span>`;
+  const ROPE_SVG = `<span class="inline-svg" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none"><path d="M5 14C8.5 9.5 15.5 9.5 19 14" stroke="#1f5358" stroke-width="4.2" stroke-linecap="round"/><path d="M6 13.5C9 10 15 10 18 13.5" stroke="#f6ebd5" stroke-width="2" stroke-dasharray="3 3" stroke-linecap="round"/><circle cx="5" cy="14" r="3" fill="#e36576" stroke="#8e2d3c" stroke-width="1.3"/><circle cx="19" cy="14" r="3" fill="#e36576" stroke="#8e2d3c" stroke-width="1.3"/></svg></span>`;
+
+  // --- Toy Shop Catalog ---
+  const TOY_CATALOG = [
+    {
+      id: 'ball',
+      name: 'Tennis Ball',
+      emoji: '🎾',
+      iconHtml: '🎾',
+      price: 15,
+      perkHtml: `+3 ♥ &amp; +4 ${COIN_SVG} per toss`,
+      desc: 'Bouncy fetch fun across the sunlit café floor!',
+      type: 'active',
+      cooldown: 2.6,
+      affectionGain: 15,
+      heartReward: 3,
+      coinReward: 4
+    },
+    {
+      id: 'duck',
+      name: 'Squeaky Duck',
+      emoji: '🦆',
+      iconHtml: '🦆',
+      price: 35,
+      perkHtml: `+5 ♥ &amp; +6 ${COIN_SVG} per squeak`,
+      desc: 'Squeak-squeak! Lola and the pups adore this plush duck.',
+      type: 'active',
+      cooldown: 3.0,
+      affectionGain: 20,
+      heartReward: 5,
+      coinReward: 6
+    },
+    {
+      id: 'rope',
+      name: 'Cozy Rope Tug',
+      emoji: '🐾',
+      iconHtml: ROPE_SVG,
+      price: 60,
+      perkHtml: `+7 ♥ &amp; +8 ${COIN_SVG} per tug`,
+      desc: 'Playful braided rope tug-of-war bursts of pure joy!',
+      type: 'active',
+      cooldown: 3.4,
+      affectionGain: 24,
+      heartReward: 7,
+      coinReward: 8
+    },
+    {
+      id: 'cushion',
+      name: 'Royal Cushion',
+      emoji: '👑',
+      iconHtml: '👑',
+      price: 90,
+      perkHtml: '2× Hearts forever!',
+      desc: 'Golden café luxury that doubles all Hearts earned everywhere.',
+      type: 'passive'
+    }
+  ];
+
   // --- Anatomical Petting Zones (normalized 0..1 on the 16:9 stage) ---
-  // Calibrated directly against Lola's hand-painted illustrations
   const ZONES_LYING = [
     {
       id: 'nose',
@@ -58,6 +119,41 @@
       blissBias: false,
       whispers: ['sweet paws ♥', '*soft sigh*', 'cozy fluff…']
     }
+  ];
+
+  // Calibrated directly onto lola-puppies.jpg & lola-puppies-happy.jpg!
+  const ZONES_PUPPIES = [
+    {
+      id: 'pup_milo',
+      isPuppy: true,
+      puppyPitch: 0.92,
+      name: 'Milo the Puppy',
+      label: 'Petting Milo 🐾',
+      cx: 0.21, cy: 0.74, rx: 0.09, ry: 0.12,
+      multiplier: 1.35,
+      whispers: ['Milo curls up closer ♥', '*sleepy puppy sigh*', 'tiny ear rubs for Milo!', '*soft yip!*']
+    },
+    {
+      id: 'pup_sunny',
+      isPuppy: true,
+      puppyPitch: 1.08,
+      name: 'Sunny the Puppy',
+      label: 'Petting Sunny 🐾',
+      cx: 0.50, cy: 0.74, rx: 0.08, ry: 0.135,
+      multiplier: 1.4,
+      whispers: ['Sunny gives a happy yip!', '*tiny tail wag*', 'Sunny loves chin rubs ♥', 'sweet baby Sunny!']
+    },
+    {
+      id: 'pup_pip',
+      isPuppy: true,
+      puppyPitch: 1.24,
+      name: 'Pip the Puppy',
+      label: 'Petting Pip 🐾',
+      cx: 0.80, cy: 0.70, rx: 0.10, ry: 0.135,
+      multiplier: 1.45,
+      whispers: ['Pip bounces with joy!', '*yip yip!*', 'big perked puppy ears ♥', 'Pip wags his tiny tail!']
+    },
+    ...ZONES_LYING
   ];
 
   const ZONES_BELLY = [
@@ -145,48 +241,72 @@
   const introHint = document.getElementById('intro-hint');
 
   const layers = {
-    idle:  document.getElementById('img-idle'),
-    happy: document.getElementById('img-happy'),
-    bliss: document.getElementById('img-bliss'),
-    belly: document.getElementById('img-belly'),
-    kiss:  document.getElementById('img-kiss')
+    idle:          document.getElementById('img-idle'),
+    happy:         document.getElementById('img-happy'),
+    bliss:         document.getElementById('img-bliss'),
+    belly:         document.getElementById('img-belly'),
+    kiss:          document.getElementById('img-kiss'),
+    puppies:       document.getElementById('img-puppies'),
+    puppiesHappy:  document.getElementById('img-puppies-happy')
   };
 
   const moodPill = document.getElementById('mood-pill');
+  const crownBadge = document.getElementById('crown-badge');
   const meterFill = document.getElementById('meter-fill');
   const meterRole = document.getElementById('meter-role');
   const zoneReadout = document.getElementById('zone-readout');
-  const bondLevelText = document.getElementById('bond-level-text');
-  const kissCountEl = document.getElementById('kiss-count');
-  const bondBadge = document.querySelector('.bond-badge');
+  const familyGoalText = document.getElementById('family-goal-text');
+  const heartCountEl = document.getElementById('heart-count');
+  const coinCountEl = document.getElementById('coin-count');
+  const heartBadge = document.getElementById('heart-badge');
+  const coinBadge = document.getElementById('coin-badge');
   const discoveryToast = document.getElementById('discovery-toast');
 
   const btnSound = document.getElementById('btn-sound');
   const soundIcon = document.getElementById('sound-icon');
   const btnSpots = document.getElementById('btn-spots');
+  const btnFamilyToggle = document.getElementById('btn-family-toggle');
   const polaroidBtn = document.getElementById('polaroid-btn');
+
+  const toyTray = document.getElementById('toy-tray');
   const toolHandBtn = document.getElementById('tool-hand');
   const toolBrushBtn = document.getElementById('tool-brush');
   const actionTreatBtn = document.getElementById('action-treat');
+  const actionShopBtn = document.getElementById('action-shop');
+  const shopNotifyDot = document.getElementById('shop-notify-dot');
   const actionBellyBtn = document.getElementById('action-belly');
   const actionKissBtn = document.getElementById('action-kiss');
 
+  // Shop Modal
+  const shopModal = document.getElementById('shop-modal');
+  const shopClose = document.getElementById('shop-close');
+  const shopCoinBalance = document.getElementById('shop-coin-balance');
+  const shopGrid = document.getElementById('shop-grid');
+
+  // Puppies Celebration Modal
+  const puppiesModal = document.getElementById('puppies-modal');
+  const puppiesMeetBtn = document.getElementById('puppies-meet-btn');
+
+  // Bond Journal Modal
   const modal = document.getElementById('polaroid-modal');
   const modalClose = document.getElementById('modal-close');
+  const statHearts = document.getElementById('stat-hearts');
+  const statCoins = document.getElementById('stat-coins');
   const statStrokes = document.getElementById('stat-strokes');
   const statKisses = document.getElementById('stat-kisses');
   const statTreats = document.getElementById('stat-treats');
-  const statBoops = document.getElementById('stat-boops');
+  const statToys = document.getElementById('stat-toys');
+  const lblHearts = document.getElementById('lbl-hearts');
+  const lblCoins = document.getElementById('lbl-coins');
   const lblStrokes = document.getElementById('lbl-strokes');
   const lblKisses = document.getElementById('lbl-kisses');
   const lblTreats = document.getElementById('lbl-treats');
-  const lblBoops = document.getElementById('lbl-boops');
+  const familyJournalBanner = document.getElementById('family-journal-banner');
   const spotsCount = document.getElementById('spots-count');
   const spotsList = document.getElementById('spots-list');
 
   const BRUSH_CURSOR_SVG = `<svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17c-1.5 1.5-1.5 3.5 0 4s3.5 0 5-1.5l3-3-5-5-3 3c-1.5 1.5 0 2.5 0 2.5z" fill="#d99752" stroke="#5b3614" stroke-width="1.6"/><ellipse cx="15.5" cy="8.5" rx="5.5" ry="4" transform="rotate(45 15.5 8.5)" fill="#f4ca82" stroke="#5b3614" stroke-width="1.6"/><path d="M13 7l4 4M15 5.5l3.5 3.5M11.5 9l3.5 3.5" stroke="#5b3614" stroke-width="1.4"/></svg>`;
 
-  // --- Audio ---
   const audio = new window.LolaAudio();
 
   // --- Persistent Progress ---
@@ -200,6 +320,11 @@
           kisses: Number(parsed.kisses) || 0,
           treats: Number(parsed.treats) || 0,
           boops: Number(parsed.boops) || 0,
+          coins: Number(parsed.coins) || 0,
+          hearts: Number(parsed.hearts) || 0,
+          ownedToys: Array.isArray(parsed.ownedToys) ? parsed.ownedToys : [],
+          hasPuppies: Boolean(parsed.hasPuppies),
+          familyMode: parsed.familyMode !== undefined ? Boolean(parsed.familyMode) : Boolean(parsed.hasPuppies),
           bellyUnlocked: Boolean(parsed.bellyUnlocked),
           discovered: Array.isArray(parsed.discovered) ? parsed.discovered : []
         };
@@ -210,6 +335,11 @@
       kisses: 0,
       treats: 0,
       boops: 0,
+      coins: 0,
+      hearts: 0,
+      ownedToys: [],
+      hasPuppies: false,
+      familyMode: false,
       bellyUnlocked: false,
       discovered: []
     };
@@ -222,28 +352,28 @@
     } catch (_) {}
   }
 
-  // --- Runtime Game State ---
+  // --- Runtime State ---
   const state = {
-    affection: 0,           // 0 .. 100
-    displayAffection: 0,
-    pose: 'idle',           // idle | happy | bliss | belly | kiss
+    affection: 0,
+    pose: save.hasPuppies && save.familyMode ? 'puppies' : 'idle',
     manualBelly: false,
-    kissTimer: 0,           // seconds left in kiss celebration
-    kissReady: false,
+    kissTimer: 0,
     treatCooldown: 0,
-    tool: 'hand',           // hand | brush
+    toyCooldowns: { ball: 0, duck: 0, rope: 0 },
+    tool: 'hand',
     hasPetted: false,
 
     // Pointer tracking
     pointerDown: false,
     pointerInside: false,
-    px: 0, py: 0,           // pixels in stage
-    nx: 0.5, ny: 0.5,       // normalized 0..1
+    px: 0, py: 0,
+    nx: 0.5, ny: 0.5,
     lastPx: 0, lastPy: 0,
-    downPx: 0, downPy: 0,
     downAt: 0,
     movedDist: 0,
     strokeAccum: 0,
+    coinStrokeAccum: 0,
+    heartStrokeAccum: 0,
     speed: 0,
     activeZone: null,
     lastPetTime: performance.now(),
@@ -257,11 +387,13 @@
     targetLeanX: 0, targetLeanY: 0,
     leanRot: 0, targetLeanRot: 0,
 
-    // Particles & VFX
+    // Interactive entities & VFX
     trail: [],
     particles: [],
     ambientMotes: [],
     treatsInFlight: [],
+    floatingCoins: [],
+    activeToys: [],
     kissStamps: [],
     thumpRipples: []
   };
@@ -283,7 +415,6 @@
   window.addEventListener('resize', resizeCanvas);
   resizeCanvas();
 
-  // Seed cozy sunlit dust motes
   for (let i = 0; i < 24; i++) {
     state.ambientMotes.push({
       x: Math.random(),
@@ -296,10 +427,119 @@
     });
   }
 
+  // --- Economy: Hearts & Paw Coins ---
+  function hasToy(id) {
+    return save.ownedToys.includes(id);
+  }
+
+  function pulseBadge(el) {
+    el.classList.remove('pulse');
+    void el.offsetWidth;
+    el.classList.add('pulse');
+  }
+
+  function earnHearts(baseAmount, originNx = 0.55, originNy = 0.42) {
+    const mult = hasToy('cushion') ? 2 : 1;
+    const total = Math.max(1, Math.round(baseAmount * mult));
+    const prev = save.hearts;
+    save.hearts += total;
+    persistSave();
+    pulseBadge(heartBadge);
+
+    if (prev < HEARTS_FOR_PUPPIES && save.hearts >= HEARTS_FOR_PUPPIES && !save.hasPuppies) {
+      triggerPuppiesArrival();
+    } else if (total >= 3) {
+      spawnWhisper(`+${total} ♥`, originNx, Math.max(0.18, originNy - 0.06), 'rose');
+    }
+    updateUI();
+  }
+
+  function addCoinsDirectly(amount) {
+    save.coins += amount;
+    persistSave();
+    pulseBadge(coinBadge);
+    updateUI();
+  }
+
+  // Spawns a shiny golden Paw Coin that bounces gently on the café floor — click or hover-sweep to collect!
+  function spawnFloatingCoin(x, y, value = 3) {
+    if (state.floatingCoins.length > 18) {
+      addCoinsDirectly(value);
+      return;
+    }
+    state.floatingCoins.push({
+      x,
+      y,
+      vx: (Math.random() - 0.5) * 145,
+      vy: -95 - Math.random() * 75,
+      floorY: Math.min(stageH * 0.84, Math.max(stageH * 0.58, y + 35 + Math.random() * 45)),
+      r: 16,
+      value,
+      age: 0,
+      maxIdleAge: 5.2,
+      collecting: false,
+      spin: Math.random() * Math.PI * 2
+    });
+  }
+
+  function collectCoin(coin) {
+    if (coin.collecting) return;
+    coin.collecting = true;
+    audio.playCoinCollect();
+    addCoinsDirectly(coin.value);
+    for (let i = 0; i < 6; i++) spawnSparkle(coin.x, coin.y, true);
+    spawnWhisper(`+${coin.value} ${COIN_SVG}`, coin.x / stageW, Math.max(0.18, coin.y / stageH - 0.05), 'gold', true);
+  }
+
+  function checkCoinPickupAt(px, py, radius = 32) {
+    let picked = false;
+    for (const c of state.floatingCoins) {
+      if (c.collecting || c.age < 0.22) continue;
+      if (Math.hypot(px - c.x, py - c.y) <= c.r + radius) {
+        collectCoin(c);
+        picked = true;
+      }
+    }
+    return picked;
+  }
+
+  // --- 3 Puppies Milestone Celebration! ---
+  function triggerPuppiesArrival() {
+    save.hasPuppies = true;
+    save.familyMode = true;
+    state.manualBelly = false;
+    state.kissTimer = 0;
+    persistSave();
+
+    setPose('puppiesHappy');
+    audio.playFamilyFanfare();
+
+    // Huge heart, star, and coin celebration burst!
+    for (let i = 0; i < 34; i++) {
+      setTimeout(() => {
+        const rx = (0.14 + Math.random() * 0.72) * stageW;
+        const ry = (0.25 + Math.random() * 0.52) * stageH;
+        spawnHeart(rx, ry, 16 + Math.random() * 11);
+        spawnSparkle(rx, ry, i % 2 === 0);
+      }, i * 45);
+    }
+
+    showToast('🐶 50 ♥ reached! Lola welcomed 3 adorable puppies!');
+    updateUI();
+
+    // Open the heartfelt celebration modal after a brief beat so you see the burst
+    setTimeout(() => {
+      shopModal.classList.add('hidden');
+      modal.classList.add('hidden');
+      puppiesModal.classList.remove('hidden');
+    }, 650);
+  }
+
   // --- Zone Hit Detection ---
   function getActiveZones() {
     if (state.pose === 'kiss') return ZONES_KISS;
     if (state.pose === 'belly') return ZONES_BELLY;
+    if (state.pose === 'puppies' || state.pose === 'puppiesHappy') return ZONES_PUPPIES;
     return ZONES_LYING;
   }
 
@@ -308,9 +548,7 @@
     for (const z of zones) {
       const dx = (nx - z.cx) / z.rx;
       const dy = (ny - z.cy) / z.ry;
-      if (dx * dx + dy * dy <= 1) {
-        return z;
-      }
+      if (dx * dx + dy * dy <= 1) return z;
     }
     return null;
   }
@@ -323,27 +561,30 @@
     clearTimeout(toastTimeout);
     toastTimeout = setTimeout(() => {
       discoveryToast.classList.remove('show');
-    }, 3200);
+    }, 3400);
   }
 
   function recordSpotDiscovery(zone) {
-    if (!zone) return;
+    if (!zone || zone.isPuppy) return;
     if (!save.discovered.includes(zone.id)) {
       const spotMeta = DISCOVERABLE_SPOTS.find(s => s.id === zone.id);
       if (spotMeta) {
         save.discovered.push(zone.id);
         persistSave();
-        showToast(`🐾 Found spot: ${spotMeta.label}!`);
+        showToast(`🐾 Found spot: ${spotMeta.label}! (+4 ♥, +6 coins)`);
         audio.playAffectionChime(false);
         addAffection(6);
+        earnHearts(4, state.nx, state.ny);
+        spawnFloatingCoin(state.px, state.py, 6);
       }
     }
   }
 
-  function spawnWhisper(text, nx, ny, style = '') {
+  function spawnWhisper(text, nx, ny, style = '', isHtml = false) {
     const el = document.createElement('div');
     el.className = `whisper ${style}`.trim();
-    el.textContent = text;
+    if (isHtml) el.innerHTML = text;
+    else el.textContent = text;
     const clampedX = Math.max(0.14, Math.min(0.86, nx));
     const clampedY = Math.max(0.16, Math.min(0.84, ny));
     el.style.left = `${clampedX * 100}%`;
@@ -397,15 +638,23 @@
     });
   }
 
-  function spawnTailThumpRipple() {
-    const tx = (state.pose === 'belly' ? 0.22 : 0.17) * stageW;
-    const ty = (state.pose === 'belly' ? 0.80 : 0.72) * stageH;
-    state.thumpRipples.push({
-      x: tx, y: ty,
-      r: 8,
-      maxR: 48,
-      life: 1
+  function spawnMusicNote(x, y) {
+    state.particles.push({
+      type: 'note',
+      x, y,
+      vx: (Math.random() - 0.5) * 45,
+      vy: -42 - Math.random() * 32,
+      size: 16,
+      life: 1,
+      decay: 0.75,
+      color: '#f2b24b'
     });
+  }
+
+  function spawnTailThumpRipple() {
+    const tx = (state.pose === 'belly' ? 0.22 : (save.familyMode && save.hasPuppies ? 0.87 : 0.17)) * stageW;
+    const ty = (state.pose === 'belly' ? 0.80 : (save.familyMode && save.hasPuppies ? 0.69 : 0.72)) * stageH;
+    state.thumpRipples.push({ x: tx, y: ty, r: 8, maxR: 48, life: 1 });
   }
 
   function spawnKissStamp(x, y) {
@@ -419,10 +668,6 @@
   }
 
   // --- Pose & Affection Logic ---
-  function getBondLevel() {
-    return 1 + Math.floor((save.kisses * 40 + save.strokes * 0.35 + save.treats * 8) / 35);
-  }
-
   function setPose(nextPose) {
     if (state.pose === nextPose) return;
     state.pose = nextPose;
@@ -452,12 +697,21 @@
       return;
     }
 
+    // Family Mode with Lola's 3 Puppies!
+    if (save.hasPuppies && save.familyMode) {
+      if (state.affection >= 22 || state.pointerDown) {
+        setPose('puppiesHappy');
+      } else {
+        setPose('puppies');
+      }
+      return;
+    }
+
     if (state.affection >= 76) {
       setPose('belly');
       return;
     }
 
-    // Melting into bliss when getting ear/chin scritches or high contentment
     if (state.affection >= 46 || (state.affection >= 26 && state.blissFocusTime > 0.75)) {
       setPose('bliss');
       return;
@@ -475,17 +729,14 @@
     const prev = state.affection;
     state.affection = Math.max(0, Math.min(100, state.affection + delta));
 
-    // Unlock kiss celebration at 100%!
     if (prev < 100 && state.affection >= 100 && state.kissTimer <= 0) {
-      state.kissReady = true;
       triggerLolaKiss();
     }
     evaluatePose();
   }
 
   function triggerLolaKiss() {
-    state.kissTimer = 4.6;
-    state.kissReady = false;
+    state.kissTimer = 4.4;
     state.manualBelly = false;
     save.kisses += 1;
     persistSave();
@@ -493,16 +744,18 @@
     setPose('kiss');
     audio.playAffectionChime(true);
 
-    // Pulse kiss badge
-    bondBadge.classList.remove('pulse');
-    void bondBadge.offsetWidth;
-    bondBadge.classList.add('pulse');
-
-    // Shower hearts, sparkles & sweet kiss stamp!
     spawnWhisper('Lola gives you a big kiss! ♥', 0.5, 0.20, 'rose');
     spawnKissStamp(stageW * 0.51, stageH * 0.58);
 
-    for (let i = 0; i < 22; i++) {
+    // Reward Hearts + sparkling Paw Coin shower!
+    earnHearts(10, 0.5, 0.28);
+    for (let c = 0; c < 5; c++) {
+      setTimeout(() => {
+        spawnFloatingCoin(stageW * (0.34 + c * 0.08), stageH * 0.54, 4);
+      }, c * 95);
+    }
+
+    for (let i = 0; i < 20; i++) {
       setTimeout(() => {
         const rx = (0.28 + Math.random() * 0.44) * stageW;
         const ry = (0.30 + Math.random() * 0.45) * stageH;
@@ -512,6 +765,78 @@
     }
 
     updateUI();
+  }
+
+  // --- Interactive Bought Toys! ---
+  function playWithToy(toyId) {
+    const toy = TOY_CATALOG.find(t => t.id === toyId);
+    if (!toy || toy.type !== 'active' || !hasToy(toyId)) return;
+    if (state.toyCooldowns[toyId] > 0) return;
+
+    audio.ensureContext();
+    dismissIntro();
+    shopModal.classList.add('hidden');
+
+    state.toyCooldowns[toyId] = toy.cooldown;
+    state.lastPetTime = performance.now();
+
+    if (toyId === 'ball') {
+      audio.playBallBounce(1.0);
+      state.activeToys.push({
+        id: 'ball',
+        t: 0,
+        duration: 1.55,
+        bouncesTriggered: 0,
+        rewarded: false
+      });
+    } else if (toyId === 'duck') {
+      audio.playSqueak(0);
+      audio.playSqueak(0.32);
+      audio.playSqueak(0.66);
+      state.activeToys.push({
+        id: 'duck',
+        t: 0,
+        duration: 1.5,
+        rewarded: false
+      });
+    } else if (toyId === 'rope') {
+      audio.playRopeTug();
+      state.activeToys.push({
+        id: 'rope',
+        t: 0,
+        duration: 1.6,
+        rewarded: false
+      });
+    }
+
+    renderToyTray();
+  }
+
+  function finishToyPlay(toyId, x, y) {
+    const toy = TOY_CATALOG.find(t => t.id === toyId);
+    if (!toy) return;
+
+    const familyBonus = save.hasPuppies && save.familyMode;
+    if (familyBonus) {
+      audio.playPuppyYip(1.15);
+      spawnWhisper('Lola & the pups LOVE it! ♥', x / stageW, Math.max(0.24, y / stageH - 0.14), 'teal');
+    } else if (toyId === 'ball') {
+      spawnWhisper('*catch!* Good ball! 🎾', x / stageW, Math.max(0.24, y / stageH - 0.13), 'gold');
+    } else if (toyId === 'duck') {
+      spawnWhisper('SQUEAK SQUEAK! 🦆', x / stageW, Math.max(0.24, y / stageH - 0.13), 'gold');
+    } else if (toyId === 'rope') {
+      spawnWhisper('*happy tug-of-war!* ♥', x / stageW, Math.max(0.24, y / stageH - 0.13), 'rose');
+    }
+
+    for (let i = 0; i < 8; i++) {
+      spawnHeart(x + (Math.random() - 0.5) * 60, y - 10, 15);
+      spawnSparkle(x + (Math.random() - 0.5) * 70, y, true);
+    }
+
+    spawnFloatingCoin(x - 18, y, Math.ceil(toy.coinReward / 2));
+    spawnFloatingCoin(x + 18, y, Math.floor(toy.coinReward / 2));
+    earnHearts(toy.heartReward + (familyBonus ? 1 : 0), x / stageW, y / stageH);
+    addAffection(toy.affectionGain);
   }
 
   // --- Treat Toss Action ---
@@ -547,10 +872,15 @@
 
     for (let i = 0; i < 12; i++) spawnCrumb(x, y);
     for (let i = 0; i < 6; i++) spawnHeart(x + (Math.random() - 0.5) * 40, y - 10, 15);
-    spawnWhisper('*crunch crunch!* YUM! 🦴', x / stageW, Math.max(0.24, y / stageH - 0.12), 'gold');
 
+    const familySnack = save.hasPuppies && save.familyMode;
+    if (familySnack) audio.playPuppyYip(1.05);
+    spawnWhisper(familySnack ? '*crunch!* Treats for everyone! 🦴' : '*crunch crunch!* YUM! 🦴', x / stageW, Math.max(0.24, y / stageH - 0.12), 'gold');
+
+    spawnFloatingCoin(x, y, 4);
+    earnHearts(3, x / stageW, y / stageH);
     addAffection(16);
-    // Gentle happy wiggle
+
     state.targetLeanY = -6;
     setTimeout(() => { state.targetLeanY = 0; }, 220);
     updateUI();
@@ -568,11 +898,12 @@
     const y = ny * stageH;
     for (let i = 0; i < 7; i++) spawnSparkle(x, y, false);
     spawnHeart(x, y - 10, 16, '#e86578');
+    spawnFloatingCoin(x, y, 3);
+    earnHearts(2, nx, ny);
 
     const lines = ['*boop!* 🐽', 'boop the snoot!', '*happy sniff*', 'hehe! ♥'];
     spawnWhisper(lines[Math.floor(Math.random() * lines.length)], nx, ny - 0.08, 'rose');
 
-    // Cute tiny spring recoil
     state.targetLeanY = -5;
     state.targetLeanRot = -0.8;
     setTimeout(() => {
@@ -591,19 +922,135 @@
     }
   }
 
+  // --- Shop & Toy Tray Rendering ---
+  function canAffordAnyNewToy() {
+    return TOY_CATALOG.some(t => !hasToy(t.id) && save.coins >= t.price);
+  }
+
+  function renderToyTray() {
+    const ownedActive = TOY_CATALOG.filter(t => t.type === 'active' && hasToy(t.id));
+    if (ownedActive.length === 0) {
+      toyTray.classList.add('hidden');
+      return;
+    }
+
+    toyTray.classList.remove('hidden');
+    toyTray.innerHTML = '';
+    for (const toy of ownedActive) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `toy-pill-btn ${state.toyCooldowns[toy.id] > 0 ? 'cooldown' : ''}`;
+      btn.innerHTML = `<span>${toy.iconHtml}</span><span>${toy.name}</span>`;
+      btn.title = `Play with ${toy.name}`;
+      btn.addEventListener('click', () => playWithToy(toy.id));
+      toyTray.appendChild(btn);
+    }
+  }
+
+  function renderShopModal() {
+    shopCoinBalance.textContent = String(save.coins);
+    shopGrid.innerHTML = '';
+
+    for (const toy of TOY_CATALOG) {
+      const owned = hasToy(toy.id);
+      const affordable = save.coins >= toy.price;
+      const card = document.createElement('div');
+      card.className = `shop-item ${owned ? 'owned' : ''}`;
+
+      let btnHtml = '';
+      if (owned && toy.type === 'active') {
+        btnHtml = `<button class="shop-buy-btn play-now" type="button" data-play="${toy.id}">Play! ${toy.iconHtml}</button>`;
+      } else if (owned && toy.type === 'passive') {
+        btnHtml = `<button class="shop-buy-btn equipped" type="button" disabled>Equipped ✨</button>`;
+      } else {
+        btnHtml = `<button class="shop-buy-btn" type="button" data-buy="${toy.id}" ${affordable ? '' : 'disabled'}>Buy · ${toy.price} ${COIN_SVG}</button>`;
+      }
+
+      card.innerHTML = `
+        <div class="shop-item-top">
+          <div class="shop-item-icon">${toy.iconHtml}</div>
+          <div>
+            <div class="shop-item-name">${toy.name}</div>
+            <div class="shop-item-desc">${toy.desc}</div>
+          </div>
+        </div>
+        <div class="shop-item-footer">
+          <span class="shop-item-perk">${toy.perkHtml}</span>
+          ${btnHtml}
+        </div>
+      `;
+      shopGrid.appendChild(card);
+    }
+
+    shopGrid.querySelectorAll('[data-buy]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const id = btn.getAttribute('data-buy');
+        buyToy(id);
+      });
+    });
+
+    shopGrid.querySelectorAll('[data-play]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const id = btn.getAttribute('data-play');
+        playWithToy(id);
+      });
+    });
+  }
+
+  function buyToy(toyId) {
+    const toy = TOY_CATALOG.find(t => t.id === toyId);
+    if (!toy || hasToy(toyId) || save.coins < toy.price) return;
+
+    audio.ensureContext();
+    save.coins -= toy.price;
+    save.ownedToys.push(toyId);
+    persistSave();
+    audio.playPurchase();
+
+    showToast(`🛍️ Bought ${toy.emoji} ${toy.name}!`);
+    renderShopModal();
+    renderToyTray();
+    updateUI();
+
+    if (toy.type === 'passive') {
+      spawnWhisper('2× Hearts unlocked! 👑', 0.56, 0.34, 'gold');
+      for (let i = 0; i < 12; i++) spawnSparkle(stageW * (0.3 + Math.random() * 0.4), stageH * (0.3 + Math.random() * 0.4), true);
+    }
+  }
+
   // --- UI Synchronization ---
   function updateUI() {
     const pct = Math.round(state.affection);
     meterFill.style.width = `${state.affection.toFixed(1)}%`;
     meterRole.setAttribute('aria-valuenow', String(pct));
-    kissCountEl.textContent = String(save.kisses);
-    bondLevelText.textContent = `Bond Lv. ${getBondLevel()}`;
 
-    // Mood pill label & color
+    coinCountEl.textContent = String(save.coins);
+    heartCountEl.textContent = save.hasPuppies
+      ? String(save.hearts)
+      : `${save.hearts}/${HEARTS_FOR_PUPPIES}`;
+
+    familyGoalText.textContent = save.hasPuppies
+      ? 'Family of 4 ♥'
+      : `${Math.max(0, HEARTS_FOR_PUPPIES - save.hearts)} ♥ to surprise!`;
+
+    crownBadge.classList.toggle('hidden', !hasToy('cushion'));
+    shopNotifyDot.classList.toggle('hidden', !canAffordAnyNewToy());
+
+    // Family view toggle button appears once puppies are unlocked
+    btnFamilyToggle.classList.toggle('hidden', !save.hasPuppies);
+    btnFamilyToggle.classList.toggle('family-active', save.hasPuppies && save.familyMode);
+
+    // Mood pill
     moodPill.className = 'mood-pill';
     if (state.pose === 'kiss') {
       moodPill.textContent = 'Best Friends ♥';
       moodPill.classList.add('belly');
+    } else if (state.pose === 'puppiesHappy') {
+      moodPill.textContent = 'Happy Family ♥';
+      moodPill.classList.add('family');
+    } else if (state.pose === 'puppies') {
+      moodPill.textContent = 'Proud Mama ♥';
+      moodPill.classList.add('family');
     } else if (state.pose === 'belly') {
       moodPill.textContent = 'Belly Rubs!';
       moodPill.classList.add('belly');
@@ -626,27 +1073,29 @@
       actionBellyBtn.classList.toggle('active', state.pose === 'belly');
     }
 
-    // Kiss button appears when affection is high (>= 92%) and not currently in kiss
     const showKissBtn = state.affection >= 92 && state.kissTimer <= 0;
     actionKissBtn.classList.toggle('hidden', !showKissBtn);
 
-    // Warmth sunbeam intensity
-    const warmth = 0.22 + (state.affection / 100) * 0.65;
-    warmthOverlay.style.opacity = warmth.toFixed(2);
+    const warmth = 0.22 + (state.affection / 100) * 0.65 + (hasToy('cushion') ? 0.14 : 0);
+    warmthOverlay.style.opacity = Math.min(1, warmth).toFixed(2);
   }
 
   function renderJournalModal() {
     const strokeTotal = Math.floor(save.strokes);
+    statHearts.textContent = String(save.hearts);
+    statCoins.textContent = String(save.coins);
     statStrokes.textContent = String(strokeTotal);
     statKisses.textContent = String(save.kisses);
     statTreats.textContent = String(save.treats);
-    statBoops.textContent = String(save.boops);
+    statToys.textContent = `${save.ownedToys.length}/${TOY_CATALOG.length}`;
 
+    lblHearts.textContent = save.hearts === 1 ? 'Heart Collected' : 'Hearts Collected';
+    lblCoins.textContent = save.coins === 1 ? 'Paw Coin' : 'Paw Coins';
     lblStrokes.textContent = strokeTotal === 1 ? 'Gentle Stroke' : 'Gentle Strokes';
     lblKisses.textContent = save.kisses === 1 ? 'Lola Kiss' : 'Lola Kisses';
     lblTreats.textContent = save.treats === 1 ? 'Treat Shared' : 'Treats Shared';
-    lblBoops.textContent = save.boops === 1 ? 'Nose Boop' : 'Nose Boops';
 
+    familyJournalBanner.classList.toggle('hidden', !save.hasPuppies);
     spotsCount.textContent = String(save.discovered.length);
 
     spotsList.innerHTML = '';
@@ -673,7 +1122,7 @@
   }
 
   function isHudTarget(target) {
-    return Boolean(target.closest('.hud-top-left, .hud-top-right, .action-dock, .modal-backdrop'));
+    return Boolean(target.closest('.hud-top-left, .hud-top-right, .bottom-controls, .modal-backdrop'));
   }
 
   stage.addEventListener('pointerenter', (e) => {
@@ -702,11 +1151,13 @@
 
     stage.setPointerCapture(e.pointerId);
     updatePointerCoords(e);
+
+    // Check if clicking directly on a floating Paw Coin first
+    checkCoinPickupAt(state.px, state.py, 26);
+
     state.pointerDown = true;
     state.lastPx = state.px;
     state.lastPy = state.py;
-    state.downPx = state.px;
-    state.downPy = state.py;
     state.downAt = performance.now();
     state.movedDist = 0;
 
@@ -730,17 +1181,22 @@
       petCursor.classList.toggle('hidden', overHud && !state.pointerDown);
     }
 
+    // Sweeping pointer over floating coins collects them effortlessly!
+    if (!overHud && state.floatingCoins.length > 0) {
+      checkCoinPickupAt(state.px, state.py, 24);
+    }
+
     const zone = detectZone(state.nx, state.ny);
     state.activeZone = zone;
     petCursor.classList.toggle('over-lola', Boolean(zone) && !overHud);
 
     if (!state.pointerDown) {
       if (zone && !overHud) {
-        zoneReadout.textContent = `Hover: ${zone.label}`;
+        zoneReadout.textContent = zone.isPuppy ? zone.label : `Hover: ${zone.label}`;
       } else if (performance.now() - state.lastPetTime > 2000) {
         zoneReadout.textContent = state.pose === 'belly'
           ? 'Rub her fluffy belly!'
-          : 'Stroke Lola gently…';
+          : (save.hasPuppies && save.familyMode ? 'Stroke Lola or her 3 pups!' : 'Stroke Lola gently…');
       }
       return;
     }
@@ -755,14 +1211,13 @@
     if (dist < 1.2) return;
 
     const now = performance.now();
-    state.speed = dist * 60; // approx px/sec
+    state.speed = dist * 60;
 
     if (zone) {
       state.lastPetTime = now;
       zoneReadout.textContent = zone.label;
       recordSpotDiscovery(zone);
 
-      // Gentle stroke quality curve: calm rhythmic stroking feels best!
       let quality = 1.0;
       if (state.speed > 1350) {
         quality = 0.35;
@@ -771,64 +1226,73 @@
           spawnWhisper('slow, gentle strokes…', state.nx, state.ny - 0.08);
         }
       } else if (state.speed >= 70 && state.speed <= 680) {
-        quality = 1.35; // Ideal soothing stroke rhythm!
+        quality = 1.35;
       }
 
       const toolMult = state.tool === 'brush' ? 1.18 : 1.0;
       const gain = (dist / stageW) * 26 * zone.multiplier * quality * toolMult;
       addAffection(gain);
 
-      // Track bliss focus on ears/chin
       if (zone.blissBias) {
         state.blissFocusTime = Math.min(3, state.blissFocusTime + dist / 240);
       }
 
-      // Count strokes for journal
+      // Accumulate strokes, Paw Coins, and Hearts smoothly!
       state.strokeAccum += dist;
       if (state.strokeAccum > stageW * 0.14) {
         state.strokeAccum = 0;
         save.strokes += 1;
-        if (save.strokes % 5 === 0) persistSave();
+        if (save.strokes % 4 === 0) persistSave();
       }
 
-      // Lean subtly into the petting hand!
+      state.coinStrokeAccum += dist * quality;
+      if (state.coinStrokeAccum > stageW * 0.28) {
+        state.coinStrokeAccum = 0;
+        spawnFloatingCoin(state.px, state.py, zone.isPuppy ? 4 : 3);
+      }
+
+      state.heartStrokeAccum += dist * quality * toolMult;
+      if (state.heartStrokeAccum > stageW * 0.38) {
+        state.heartStrokeAccum = 0;
+        earnHearts(1, state.nx, state.ny);
+      }
+
+      // Lean subtly into the petting hand
       state.targetLeanX = Math.max(-7, Math.min(7, (state.nx - 0.54) * 14));
       state.targetLeanY = Math.max(-6, Math.min(6, (state.ny - 0.58) * 11));
       state.targetLeanRot = Math.max(-0.7, Math.min(0.7, (state.nx - 0.54) * 1.1));
 
-      // Add warm glowing ribbon point
       state.trail.push({
         x: state.px,
         y: state.py,
         life: 1,
         width: state.tool === 'brush' ? 15 : 11,
-        gold: state.tool === 'brush' || zone.id === 'ears' || zone.id === 'belly'
+        gold: state.tool === 'brush' || zone.id === 'ears' || zone.id === 'belly' || zone.isPuppy
       });
 
-      // Spawn affectionate hearts & sparkles
-      if (now - state.lastHeartAt > (zone.id === 'belly' ? 120 : 175)) {
+      if (now - state.lastHeartAt > (zone.id === 'belly' || zone.isPuppy ? 120 : 175)) {
         state.lastHeartAt = now;
-        spawnHeart(state.px + (Math.random() - 0.5) * 20, state.py - 8, zone.id === 'belly' ? 17 : 13);
+        spawnHeart(state.px + (Math.random() - 0.5) * 20, state.py - 8, zone.isPuppy ? 11 : (zone.id === 'belly' ? 17 : 13));
         if (state.tool === 'brush' || Math.random() < 0.65) {
           spawnSparkle(state.px + (Math.random() - 0.5) * 26, state.py + (Math.random() - 0.5) * 18, true);
         }
       }
 
-      // Audio reactions
       audio.updateStroke(state.speed, state.tool, true);
-      if (zone.id === 'ears' || zone.id === 'chin' || state.pose === 'bliss') {
+      if (zone.isPuppy) {
+        if (Math.random() < 0.06) audio.playPuppyYip(zone.puppyPitch);
+      } else if (zone.id === 'ears' || zone.id === 'chin' || state.pose === 'bliss') {
         if (Math.random() < 0.025) audio.playHappySigh();
       }
-      if ((zone.id === 'tail' || zone.id === 'back' || state.pose === 'happy' || state.pose === 'belly') && Math.random() < 0.055) {
+      if ((zone.id === 'tail' || zone.id === 'back' || state.pose === 'happy' || state.pose === 'belly' || state.pose === 'puppiesHappy') && Math.random() < 0.055) {
         audio.playTailThump(state.affection / 100);
         spawnTailThumpRipple();
       }
 
-      // Soft floating whisper reaction
-      if (now - state.lastWhisperAt > 2100 && zone.whispers && zone.whispers.length) {
+      if (now - state.lastWhisperAt > 2000 && zone.whispers && zone.whispers.length) {
         state.lastWhisperAt = now;
         const msg = zone.whispers[Math.floor(Math.random() * zone.whispers.length)];
-        const style = (zone.id === 'belly' || zone.id === 'ears') ? 'rose' : 'gold';
+        const style = zone.isPuppy ? 'teal' : ((zone.id === 'belly' || zone.id === 'ears') ? 'rose' : 'gold');
         spawnWhisper(msg, state.nx, Math.max(0.22, state.ny - 0.1), style);
       }
 
@@ -841,7 +1305,7 @@
     }
   });
 
-  function onPointerRelease(e) {
+  function onPointerRelease() {
     if (!state.pointerDown) return;
     state.pointerDown = false;
     petCursor.classList.remove('pressing');
@@ -850,14 +1314,22 @@
     state.targetLeanY = 0;
     state.targetLeanRot = 0;
 
-    // Detect quick tap for Nose Boop or gentle Pat!
     const elapsed = performance.now() - state.downAt;
     if (elapsed < 280 && state.movedDist < 16) {
       const z = detectZone(state.nx, state.ny);
       if (z && z.id === 'nose') {
         doNoseBoop(state.nx, state.ny);
+      } else if (z && z.isPuppy) {
+        audio.playPuppyYip(z.puppyPitch);
+        spawnHeart(state.px, state.py - 8, 12);
+        spawnSparkle(state.px, state.py, true);
+        spawnFloatingCoin(state.px, state.py, 2);
+        earnHearts(1, state.nx, state.ny);
+        spawnWhisper(z.whispers[Math.floor(Math.random() * z.whispers.length)], state.nx, Math.max(0.22, state.ny - 0.09), 'teal');
+        addAffection(4);
+        state.lastPetTime = performance.now();
+        updateUI();
       } else if (z) {
-        // Gentle affectionate pat
         audio.playTailThump(0.6);
         spawnHeart(state.px, state.py - 8, 14);
         spawnSparkle(state.px, state.py, true);
@@ -866,13 +1338,14 @@
         updateUI();
       }
     }
+    evaluatePose();
     persistSave();
   }
 
   stage.addEventListener('pointerup', onPointerRelease);
   stage.addEventListener('pointercancel', onPointerRelease);
 
-  // --- Controls & Dock Buttons ---
+  // --- Controls & Modals ---
   function setTool(tool) {
     state.tool = tool;
     toolHandBtn.classList.toggle('active', tool === 'hand');
@@ -884,11 +1357,7 @@
     }
   }
 
-  toolHandBtn.addEventListener('click', () => {
-    audio.ensureContext();
-    setTool('hand');
-  });
-
+  toolHandBtn.addEventListener('click', () => { audio.ensureContext(); setTool('hand'); });
   toolBrushBtn.addEventListener('click', () => {
     audio.ensureContext();
     setTool('brush');
@@ -896,6 +1365,37 @@
   });
 
   actionTreatBtn.addEventListener('click', tossTreat);
+
+  actionShopBtn.addEventListener('click', () => {
+    audio.ensureContext();
+    renderShopModal();
+    shopModal.classList.remove('hidden');
+  });
+
+  shopClose.addEventListener('click', () => shopModal.classList.add('hidden'));
+  shopModal.addEventListener('click', (e) => { if (e.target === shopModal) shopModal.classList.add('hidden'); });
+
+  puppiesMeetBtn.addEventListener('click', () => {
+    puppiesModal.classList.add('hidden');
+    audio.playPuppyYip(1.05);
+    spawnWhisper('Meet Milo, Sunny & Pip! ♥', 0.5, 0.30, 'rose');
+  });
+
+  btnFamilyToggle.addEventListener('click', () => {
+    if (!save.hasPuppies) return;
+    audio.ensureContext();
+    save.familyMode = !save.familyMode;
+    state.manualBelly = false;
+    persistSave();
+    evaluatePose();
+    updateUI();
+    if (save.familyMode) {
+      audio.playPuppyYip(1.1);
+      spawnWhisper('Lola & her 3 puppies! ♥', 0.52, 0.30, 'teal');
+    } else {
+      spawnWhisper('Solo cuddle time with Lola ♥', 0.56, 0.34, 'gold');
+    }
+  });
 
   actionBellyBtn.addEventListener('click', () => {
     if (actionBellyBtn.classList.contains('locked')) {
@@ -929,29 +1429,28 @@
     if (next) audio.playWarmNote(587.33, 0, 0.07);
   });
 
-  function openModal() {
+  function openJournal() {
     renderJournalModal();
     modal.classList.remove('hidden');
   }
-
-  function closeModal() {
+  function closeAllModals() {
     modal.classList.add('hidden');
+    shopModal.classList.add('hidden');
+    puppiesModal.classList.add('hidden');
   }
 
-  polaroidBtn.addEventListener('click', openModal);
-  btnSpots.addEventListener('click', openModal);
-  modalClose.addEventListener('click', closeModal);
-  modal.addEventListener('click', (e) => {
-    if (e.target === modal) closeModal();
-  });
+  polaroidBtn.addEventListener('click', openJournal);
+  btnSpots.addEventListener('click', openJournal);
+  modalClose.addEventListener('click', () => modal.classList.add('hidden'));
+  modal.addEventListener('click', (e) => { if (e.target === modal) modal.classList.add('hidden'); });
 
-  // Keyboard shortcuts
   window.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') closeModal();
-    if (!modal.classList.contains('hidden')) return;
+    if (e.key === 'Escape') { closeAllModals(); return; }
+    if (!modal.classList.contains('hidden') || !shopModal.classList.contains('hidden') || !puppiesModal.classList.contains('hidden')) return;
     if (e.key === '1') setTool('hand');
     if (e.key === '2' || e.key.toLowerCase() === 'b') setTool(state.tool === 'hand' ? 'brush' : 'hand');
     if (e.key.toLowerCase() === 't' || e.key === ' ') { e.preventDefault(); tossTreat(); }
+    if (e.key.toLowerCase() === 's') actionShopBtn.click();
     if (e.key.toLowerCase() === 'm') btnSound.click();
     if (e.key.toLowerCase() === 'r') actionBellyBtn.click();
     if (e.key.toLowerCase() === 'k' && !actionKissBtn.classList.contains('hidden')) triggerLolaKiss();
@@ -995,26 +1494,157 @@
     ctx.restore();
   }
 
+  function drawPawCoin(c) {
+    const scaleX = 0.78 + 0.22 * Math.abs(Math.cos(c.spin));
+    ctx.save();
+    ctx.translate(c.x, c.y);
+    ctx.scale(scaleX, 1);
+
+    // Warm golden aura
+    ctx.shadowColor = 'rgba(245, 186, 66, 0.55)';
+    ctx.shadowBlur = 12;
+
+    // Outer gold rim
+    ctx.fillStyle = '#f6c34d';
+    ctx.strokeStyle = '#b47412';
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.arc(0, 0, c.r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.shadowBlur = 0;
+
+    // Inner gleaming face
+    ctx.fillStyle = '#ffe28a';
+    ctx.beginPath();
+    ctx.arc(0, 0, c.r * 0.75, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Cute miniature paw pad in center
+    ctx.fillStyle = '#a8650a';
+    ctx.beginPath();
+    ctx.ellipse(0, 3, 4.4, 3.6, 0, 0, Math.PI * 2);
+    ctx.fill();
+    [[-4.5, -2.5], [-1.6, -4.8], [1.6, -4.8], [4.5, -2.5]].forEach(([tx, ty]) => {
+      ctx.beginPath();
+      ctx.arc(tx, ty, 1.8, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    ctx.restore();
+  }
+
   function drawBiscuit(x, y, rot, scale) {
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(rot);
     ctx.scale(scale, scale);
-
     ctx.fillStyle = '#dfa053';
     ctx.strokeStyle = '#995e22';
     ctx.lineWidth = 2;
-
-    // Cute bone shape
     ctx.beginPath();
     ctx.roundRect(-14, -5, 28, 10, 4);
     ctx.fill();
     ctx.stroke();
-
-    const knobs = [[-14, -5], [-14, 5], [14, -5], [14, 5]];
-    knobs.forEach(([kx, ky]) => {
+    [[-14, -5], [-14, 5], [14, -5], [14, 5]].forEach(([kx, ky]) => {
       ctx.beginPath();
       ctx.arc(kx, ky, 5.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    });
+    ctx.restore();
+  }
+
+  function drawTennisBall(x, y, rot, r = 17) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(rot);
+    ctx.fillStyle = '#c8e94b';
+    ctx.strokeStyle = '#6f8b14';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // White tennis seam curves
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.arc(-r * 0.72, 0, r * 0.65, -0.9, 0.9);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(r * 0.72, 0, r * 0.65, Math.PI - 0.9, Math.PI + 0.9);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawSqueakyDuck(x, y, squashX, squashY) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(squashX, squashY);
+
+    // Body
+    ctx.fillStyle = '#ffd644';
+    ctx.strokeStyle = '#b47c0c';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.ellipse(0, 6, 20, 14, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Head
+    ctx.beginPath();
+    ctx.arc(10, -10, 12, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Orange beak
+    ctx.fillStyle = '#f27c24';
+    ctx.beginPath();
+    ctx.ellipse(23, -8, 6.5, 3.8, 0.1, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Cute eye
+    ctx.fillStyle = '#2d2018';
+    ctx.beginPath();
+    ctx.arc(14, -12, 2.3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawRopeToy(x, y, rot) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(rot);
+
+    // Braided teal & cream rope
+    ctx.strokeStyle = '#1f5358';
+    ctx.lineWidth = 10;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-36, 0);
+    ctx.quadraticCurveTo(0, -14, 36, 0);
+    ctx.stroke();
+
+    ctx.strokeStyle = '#f6ebd5';
+    ctx.lineWidth = 5;
+    ctx.setLineDash([8, 8]);
+    ctx.beginPath();
+    ctx.moveTo(-34, 0);
+    ctx.quadraticCurveTo(0, -14, 34, 0);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Knots on both ends
+    ctx.fillStyle = '#e36576';
+    ctx.strokeStyle = '#8e2d3c';
+    ctx.lineWidth = 2;
+    [-36, 36].forEach((kx) => {
+      ctx.beginPath();
+      ctx.arc(kx, 0, 8, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
     });
@@ -1028,23 +1658,30 @@
     const dt = Math.min(0.05, (now - lastFrame) / 1000);
     lastFrame = now;
 
-    // Update timers
+    // Cooldowns
     if (state.treatCooldown > 0) {
       state.treatCooldown = Math.max(0, state.treatCooldown - dt);
       if (state.treatCooldown === 0) actionTreatBtn.classList.remove('cooldown');
     }
 
+    let toyCooldownChanged = false;
+    for (const id of Object.keys(state.toyCooldowns)) {
+      if (state.toyCooldowns[id] > 0) {
+        state.toyCooldowns[id] = Math.max(0, state.toyCooldowns[id] - dt);
+        if (state.toyCooldowns[id] === 0) toyCooldownChanged = true;
+      }
+    }
+    if (toyCooldownChanged) renderToyTray();
+
     if (state.kissTimer > 0) {
       state.kissTimer = Math.max(0, state.kissTimer - dt);
       if (state.kissTimer === 0) {
-        // After a joyful kiss, gently settle to warm happy bliss so you can keep petting!
         state.affection = 55;
         evaluatePose();
         updateUI();
       }
     }
 
-    // Gentle idle relaxation if untouched for >22 seconds (slow & cozy so players never feel rushed)
     const idleSec = (now - state.lastPetTime) / 1000;
     if (!state.pointerDown && state.kissTimer <= 0 && idleSec > 22 && state.affection > 0) {
       state.affection = Math.max(0, state.affection - dt * 1.8);
@@ -1058,18 +1695,16 @@
       audio.updateStroke(0, state.tool, false);
     }
 
-    // Smooth spring physics for leaning Lola gently toward your petting hand
     const lerp = 1 - Math.exp(-dt * 8);
     state.leanX += (state.targetLeanX - state.leanX) * lerp;
     state.leanY += (state.targetLeanY - state.leanY) * lerp;
     state.leanRot += (state.targetLeanRot - state.leanRot) * lerp;
     rig.style.transform = `translate3d(${state.leanX.toFixed(2)}px, ${state.leanY.toFixed(2)}px, 0) rotate(${state.leanRot.toFixed(3)}deg)`;
 
-    // --- Render FX Canvas ---
     ctx.clearRect(0, 0, stageW, stageH);
 
-    // 1. Ambient sunlit dust motes
-    const moteBoost = 0.7 + (state.affection / 100) * 0.9;
+    // 1. Ambient sunlit dust motes (extra golden shimmer with Royal Cushion!)
+    const moteBoost = 0.7 + (state.affection / 100) * 0.9 + (hasToy('cushion') ? 0.35 : 0);
     for (const m of state.ambientMotes) {
       m.x += m.vx * dt;
       m.y += m.vy * dt;
@@ -1078,14 +1713,14 @@
       if (m.x < -0.05) m.x = 1.05;
       if (m.x > 1.05) m.x = -0.05;
 
-      const a = m.alpha * moteBoost * (0.65 + 0.35 * Math.sin(m.phase));
+      const a = Math.min(0.85, m.alpha * moteBoost * (0.65 + 0.35 * Math.sin(m.phase)));
       ctx.beginPath();
       ctx.fillStyle = `rgba(255, 232, 174, ${a.toFixed(3)})`;
       ctx.arc(m.x * stageW, m.y * stageH, m.r, 0, Math.PI * 2);
       ctx.fill();
     }
 
-    // 2. Warm glow under petting hand when stroking Lola
+    // 2. Warm glow under petting hand
     if (state.pointerDown && state.activeZone) {
       const grad = ctx.createRadialGradient(state.px, state.py, 4, state.px, state.py, 68);
       grad.addColorStop(0, 'rgba(255, 224, 152, 0.36)');
@@ -1109,8 +1744,7 @@
       for (let i = 1; i < state.trail.length; i++) {
         const p0 = state.trail[i - 1];
         const p1 = state.trail[i];
-        const dist = Math.hypot(p1.x - p0.x, p1.y - p0.y);
-        if (dist > 95) continue;
+        if (Math.hypot(p1.x - p0.x, p1.y - p0.y) > 95) continue;
         ctx.beginPath();
         ctx.moveTo(p0.x, p0.y);
         ctx.lineTo(p1.x, p1.y);
@@ -1127,10 +1761,7 @@
       const r = state.thumpRipples[i];
       r.life -= dt * 2.1;
       r.r += (r.maxR - r.r) * dt * 6;
-      if (r.life <= 0) {
-        state.thumpRipples.splice(i, 1);
-        continue;
-      }
+      if (r.life <= 0) { state.thumpRipples.splice(i, 1); continue; }
       ctx.save();
       ctx.strokeStyle = `rgba(255, 232, 178, ${(r.life * 0.55).toFixed(3)})`;
       ctx.lineWidth = 2.5;
@@ -1140,7 +1771,93 @@
       ctx.restore();
     }
 
-    // 5. Treats in flight (parabolic toss to Lola!)
+    // 5. Floating Collectible Paw Coins!
+    const coinDestX = stageW * 0.24;
+    const coinDestY = stageH * 0.08;
+    for (let i = state.floatingCoins.length - 1; i >= 0; i--) {
+      const c = state.floatingCoins[i];
+      c.age += dt;
+      c.spin += dt * 4.5;
+
+      if (!c.collecting) {
+        c.vy += 420 * dt;
+        c.x += c.vx * dt;
+        c.y += c.vy * dt;
+        c.vx *= 0.98;
+
+        if (c.y >= c.floorY) {
+          c.y = c.floorY;
+          c.vy = -Math.abs(c.vy) * 0.42;
+          if (Math.abs(c.vy) < 28) c.vy = 0;
+        }
+        c.x = Math.max(stageW * 0.10, Math.min(stageW * 0.90, c.x));
+
+        // Gentle bob on floor once settled
+        const bobOffset = c.vy === 0 ? Math.sin(c.age * 5) * 3 : 0;
+        drawPawCoin({ ...c, y: c.y + bobOffset });
+
+        // Auto-magnet collect after 5.2s so you never lose coins
+        if (c.age >= c.maxIdleAge) {
+          collectCoin(c);
+        }
+      } else {
+        // Fly smoothly up toward coin counter!
+        c.x += (coinDestX - c.x) * Math.min(1, dt * 11);
+        c.y += (coinDestY - c.y) * Math.min(1, dt * 11);
+        c.r = Math.max(4, c.r - dt * 18);
+        drawPawCoin(c);
+        if (Math.hypot(coinDestX - c.x, coinDestY - c.y) < 18 || c.r <= 5) {
+          state.floatingCoins.splice(i, 1);
+        }
+      }
+    }
+
+    // 6. Active Toy Animations!
+    for (let i = state.activeToys.length - 1; i >= 0; i--) {
+      const a = state.activeToys[i];
+      a.t += dt / a.duration;
+
+      if (a.id === 'ball') {
+        const p = Math.min(1, a.t);
+        const bx = stageW * (0.14 + p * 0.56);
+        const bounceWave = Math.abs(Math.sin(p * Math.PI * 3));
+        const damping = 1 - p * 0.65;
+        const by = stageH * 0.78 - bounceWave * stageH * 0.30 * damping;
+        drawTennisBall(bx, by, p * 18);
+
+        if (p > 0.34 && a.bouncesTriggered === 0) { a.bouncesTriggered = 1; audio.playBallBounce(1.12); }
+        if (p > 0.67 && a.bouncesTriggered === 1) { a.bouncesTriggered = 2; audio.playBallBounce(1.25); }
+        if (p >= 1) {
+          finishToyPlay('ball', bx, by);
+          state.activeToys.splice(i, 1);
+        }
+      } else if (a.id === 'duck') {
+        const p = Math.min(1, a.t);
+        const dx = stageW * 0.64;
+        const dy = stageH * (0.70 - Math.abs(Math.sin(p * Math.PI * 3)) * 0.08);
+        const squeeze = Math.sin(p * Math.PI * 6) * 0.16;
+        drawSqueakyDuck(dx, dy, 1 + squeeze, 1 - squeeze);
+        if (Math.random() < 0.14) spawnMusicNote(dx + (Math.random() - 0.5) * 30, dy - 22);
+        if (p >= 1) {
+          finishToyPlay('duck', dx, dy);
+          state.activeToys.splice(i, 1);
+        }
+      } else if (a.id === 'rope') {
+        const p = Math.min(1, a.t);
+        const wiggle = Math.sin(p * Math.PI * 8);
+        const rx = stageW * 0.60 + wiggle * 24;
+        const ry = stageH * 0.64;
+        drawRopeToy(rx, ry, wiggle * 0.35);
+        state.targetLeanX = wiggle * 6;
+        if (p >= 1) {
+          state.targetLeanX = 0;
+          finishToyPlay('rope', rx, ry);
+          state.activeToys.splice(i, 1);
+        }
+      }
+    }
+
+    // 7. Treats in flight
     for (let i = state.treatsInFlight.length - 1; i >= 0; i--) {
       const tr = state.treatsInFlight[i];
       tr.t += dt / tr.duration;
@@ -1152,20 +1869,15 @@
       }
       const p = tr.t;
       const x = tr.startX + (tr.targetX - tr.startX) * p;
-      const arcHeight = stageH * 0.24;
-      const y = tr.startY + (tr.targetY - tr.startY) * p - Math.sin(p * Math.PI) * arcHeight;
-      const scale = 1.2 - p * 0.35;
-      drawBiscuit(x, y, tr.rot, scale);
+      const y = tr.startY + (tr.targetY - tr.startY) * p - Math.sin(p * Math.PI) * stageH * 0.24;
+      drawBiscuit(x, y, tr.rot, 1.2 - p * 0.35);
     }
 
-    // 6. Particles (hearts, sparkles, crumbs)
+    // 8. Particles (hearts, sparkles, crumbs, music notes)
     for (let i = state.particles.length - 1; i >= 0; i--) {
       const p = state.particles[i];
       p.life -= p.decay * dt;
-      if (p.life <= 0) {
-        state.particles.splice(i, 1);
-        continue;
-      }
+      if (p.life <= 0) { state.particles.splice(i, 1); continue; }
       p.x += p.vx * dt;
       p.y += p.vy * dt;
       if (p.type === 'crumb') {
@@ -1183,18 +1895,22 @@
       } else if (p.type === 'sparkle') {
         p.rot += p.vrot * dt;
         drawSparkle(p.x, p.y, p.size * p.life, p.rot, p.color, Math.min(1, p.life * 1.3));
+      } else if (p.type === 'note') {
+        ctx.save();
+        ctx.globalAlpha = p.life;
+        ctx.fillStyle = p.color;
+        ctx.font = `700 ${p.size}px Nunito, sans-serif`;
+        ctx.fillText('♪', p.x, p.y);
+        ctx.restore();
       }
     }
 
-    // 7. Kiss Stamps (drawn on top of particles so "Mwah!" is always crisp and clear)
+    // 9. Kiss Stamps on top of particles
     for (let i = state.kissStamps.length - 1; i >= 0; i--) {
       const k = state.kissStamps[i];
       k.scale += (k.targetScale - k.scale) * dt * 9;
       k.life -= dt * 0.36;
-      if (k.life <= 0) {
-        state.kissStamps.splice(i, 1);
-        continue;
-      }
+      if (k.life <= 0) { state.kissStamps.splice(i, 1); continue; }
       ctx.save();
       ctx.translate(k.x, k.y);
       ctx.rotate(k.rot);
@@ -1212,7 +1928,14 @@
     requestAnimationFrame(tick);
   }
 
-  // Initial UI sync & start loop
+  // Initial sync
+  if (save.strokes > 0 || save.ownedToys.length > 0) {
+    dismissIntro();
+  }
+  for (const [key, img] of Object.entries(layers)) {
+    img.classList.toggle('active', key === state.pose);
+  }
+  renderToyTray();
   updateUI();
   requestAnimationFrame(tick);
 })();

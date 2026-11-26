@@ -12,6 +12,7 @@
     {
       id: 'ball',
       name: 'Tennis Ball',
+      shortName: 'Ball',
       emoji: '🎾',
       iconHtml: '🎾',
       price: 15,
@@ -26,6 +27,7 @@
     {
       id: 'duck',
       name: 'Squeaky Duck',
+      shortName: 'Duck',
       emoji: '🦆',
       iconHtml: '🦆',
       price: 35,
@@ -40,6 +42,7 @@
     {
       id: 'rope',
       name: 'Cozy Rope Tug',
+      shortName: 'Rope',
       emoji: '🐾',
       iconHtml: ROPE_SVG,
       price: 60,
@@ -54,6 +57,7 @@
     {
       id: 'cushion',
       name: 'Royal Cushion',
+      shortName: 'Cushion',
       emoji: '👑',
       iconHtml: '👑',
       price: 90,
@@ -231,6 +235,7 @@
 
   // --- DOM Elements ---
   const stage = document.getElementById('stage-frame');
+  const ambientBg = document.getElementById('ambient-bg');
   const rig = document.getElementById('lola-rig');
   const warmthOverlay = document.getElementById('warmth-overlay');
   const canvas = document.getElementById('fx-canvas');
@@ -266,6 +271,7 @@
   const soundIcon = document.getElementById('sound-icon');
   const btnSpots = document.getElementById('btn-spots');
   const btnFamilyToggle = document.getElementById('btn-family-toggle');
+  const btnFullscreen = document.getElementById('btn-fullscreen');
   const polaroidBtn = document.getElementById('polaroid-btn');
 
   const toyTray = document.getElementById('toy-tray');
@@ -398,10 +404,95 @@
     thumpRipples: []
   };
 
-  // --- Stage Sizing ---
+  // --- Stage Sizing & Exact Art-Coordinate Mapping (Desktop + Full-Screen Mobile Portrait/Landscape) ---
+  const IMG_ASPECT = 16 / 9;
   let stageW = 1280;
   let stageH = 720;
   let dpr = Math.min(window.devicePixelRatio || 1, 2);
+  let artRect = { x: 0, y: 0, w: 1280, h: 720 };
+
+  function getFocalFraming() {
+    if (state.pose === 'puppies' || state.pose === 'puppiesHappy') {
+      return { zoom: 1.18, focusX: 0.505, focusY: 0.54 };
+    }
+    if (state.pose === 'kiss') {
+      return { zoom: 1.56, focusX: 0.51, focusY: 0.50 };
+    }
+    if (state.pose === 'belly') {
+      return { zoom: 1.32, focusX: 0.51, focusY: 0.58 };
+    }
+    return { zoom: 1.38, focusX: 0.545, focusY: 0.55 };
+  }
+
+  function updateArtLayout() {
+    const viewAspect = stageW / Math.max(1, stageH);
+
+    // If stage is close to 16:9 (standard desktop or 16:9 landscape), fill cleanly with slight overscan for lean physics
+    if (Math.abs(viewAspect - IMG_ASPECT) < 0.06) {
+      const bleed = 0.016;
+      artRect = {
+        x: -stageW * bleed,
+        y: -stageH * bleed,
+        w: stageW * (1 + bleed * 2),
+        h: stageH * (1 + bleed * 2)
+      };
+      stage.classList.remove('portrait-mode');
+      rig.classList.remove('portrait-blend');
+      ambientBg.classList.remove('visible');
+    } else if (viewAspect >= 1.2) {
+      // Wide landscape mobile / ultrawide fullscreen: full-bleed cover keeping Lola centered
+      const { focusX, focusY } = getFocalFraming();
+      let w, h;
+      if (viewAspect > IMG_ASPECT) {
+        w = stageW * 1.032;
+        h = w / IMG_ASPECT;
+      } else {
+        h = stageH * 1.032;
+        w = h * IMG_ASPECT;
+      }
+      const x = stageW * 0.5 - w * focusX;
+      const y = stageH * 0.5 - h * focusY;
+      // Clamp edges so we never expose blank background on cover
+      const clampedX = Math.min(0, Math.max(stageW - w, x));
+      const clampedY = Math.min(0, Math.max(stageH - h, y));
+      artRect = { x: clampedX, y: clampedY, w, h };
+      stage.classList.remove('portrait-mode');
+      rig.classList.remove('portrait-blend');
+      ambientBg.classList.remove('visible');
+    } else {
+      // Portrait / square mobile full-screen: generous zoom focused on Lola & puppies, feathered into sunlit café backdrop!
+      const { zoom, focusX } = getFocalFraming();
+      const w = stageW * zoom;
+      const h = w / IMG_ASPECT;
+      const rawX = stageW * 0.5 - w * focusX;
+      const clampedX = Math.min(0, Math.max(stageW - w, rawX));
+      const y = (stageH - h) * 0.49;
+      artRect = { x: clampedX, y, w, h };
+      stage.classList.add('portrait-mode');
+      rig.classList.add('portrait-blend');
+      ambientBg.classList.add('visible');
+    }
+
+    rig.style.left = `${artRect.x.toFixed(1)}px`;
+    rig.style.top = `${artRect.y.toFixed(1)}px`;
+    rig.style.width = `${artRect.w.toFixed(1)}px`;
+    rig.style.height = `${artRect.h.toFixed(1)}px`;
+  }
+
+  // Convert screen pixel coordinates <-> normalized image coordinates (0..1)
+  function screenToArt(px, py) {
+    return {
+      ix: (px - artRect.x) / Math.max(1, artRect.w),
+      iy: (py - artRect.y) / Math.max(1, artRect.h)
+    };
+  }
+
+  function artToScreen(ix, iy) {
+    return {
+      x: artRect.x + ix * artRect.w,
+      y: artRect.y + iy * artRect.h
+    };
+  }
 
   function resizeCanvas() {
     const rect = stage.getBoundingClientRect();
@@ -411,8 +502,12 @@
     canvas.width = Math.round(stageW * dpr);
     canvas.height = Math.round(stageH * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    updateArtLayout();
+    renderToyTray();
   }
   window.addEventListener('resize', resizeCanvas);
+  window.addEventListener('orientationchange', () => setTimeout(resizeCanvas, 120));
+  document.addEventListener('fullscreenchange', () => setTimeout(resizeCanvas, 80));
   resizeCanvas();
 
   for (let i = 0; i < 24; i++) {
@@ -488,7 +583,8 @@
     audio.playCoinCollect();
     addCoinsDirectly(coin.value);
     for (let i = 0; i < 6; i++) spawnSparkle(coin.x, coin.y, true);
-    spawnWhisper(`+${coin.value} ${COIN_SVG}`, coin.x / stageW, Math.max(0.18, coin.y / stageH - 0.05), 'gold', true);
+    const ap = screenToArt(coin.x, coin.y);
+    spawnWhisper(`+${coin.value} ${COIN_SVG}`, ap.ix, Math.max(0.16, ap.iy - 0.05), 'gold', true);
   }
 
   function checkCoinPickupAt(px, py, radius = 32) {
@@ -580,15 +676,16 @@
     }
   }
 
-  function spawnWhisper(text, nx, ny, style = '', isHtml = false) {
+  function spawnWhisper(text, ix, iy, style = '', isHtml = false) {
     const el = document.createElement('div');
     el.className = `whisper ${style}`.trim();
     if (isHtml) el.innerHTML = text;
     else el.textContent = text;
-    const clampedX = Math.max(0.14, Math.min(0.86, nx));
-    const clampedY = Math.max(0.16, Math.min(0.84, ny));
-    el.style.left = `${clampedX * 100}%`;
-    el.style.top = `${clampedY * 100}%`;
+    const pt = artToScreen(ix, iy);
+    const clampedX = Math.max(stageW * 0.16, Math.min(stageW * 0.84, pt.x));
+    const clampedY = Math.max(stageH * 0.18, Math.min(stageH * 0.80, pt.y));
+    el.style.left = `${clampedX}px`;
+    el.style.top = `${clampedY}px`;
     whisperLayer.appendChild(el);
     setTimeout(() => el.remove(), 2250);
   }
@@ -652,9 +749,11 @@
   }
 
   function spawnTailThumpRipple() {
-    const tx = (state.pose === 'belly' ? 0.22 : (save.familyMode && save.hasPuppies ? 0.87 : 0.17)) * stageW;
-    const ty = (state.pose === 'belly' ? 0.80 : (save.familyMode && save.hasPuppies ? 0.69 : 0.72)) * stageH;
-    state.thumpRipples.push({ x: tx, y: ty, r: 8, maxR: 48, life: 1 });
+    const pt = artToScreen(
+      state.pose === 'belly' ? 0.22 : (save.familyMode && save.hasPuppies ? 0.87 : 0.17),
+      state.pose === 'belly' ? 0.80 : (save.familyMode && save.hasPuppies ? 0.69 : 0.72)
+    );
+    state.thumpRipples.push({ x: pt.x, y: pt.y, r: 8, maxR: 48, life: 1 });
   }
 
   function spawnKissStamp(x, y) {
@@ -674,6 +773,10 @@
     for (const [key, img] of Object.entries(layers)) {
       img.classList.toggle('active', key === nextPose);
     }
+    if (layers[nextPose]) {
+      ambientBg.src = layers[nextPose].src;
+    }
+    updateArtLayout();
 
     if (nextPose === 'belly') {
       if (!save.bellyUnlocked) {
@@ -744,23 +847,24 @@
     setPose('kiss');
     audio.playAffectionChime(true);
 
-    spawnWhisper('Lola gives you a big kiss! ♥', 0.5, 0.20, 'rose');
-    spawnKissStamp(stageW * 0.51, stageH * 0.58);
+    spawnWhisper('Lola gives you a big kiss! ♥', 0.5, 0.22, 'rose');
+    const kissPt = artToScreen(0.51, 0.58);
+    spawnKissStamp(kissPt.x, kissPt.y);
 
     // Reward Hearts + sparkling Paw Coin shower!
     earnHearts(10, 0.5, 0.28);
     for (let c = 0; c < 5; c++) {
       setTimeout(() => {
-        spawnFloatingCoin(stageW * (0.34 + c * 0.08), stageH * 0.54, 4);
+        const cp = artToScreen(0.34 + c * 0.08, 0.54);
+        spawnFloatingCoin(cp.x, cp.y, 4);
       }, c * 95);
     }
 
     for (let i = 0; i < 20; i++) {
       setTimeout(() => {
-        const rx = (0.28 + Math.random() * 0.44) * stageW;
-        const ry = (0.30 + Math.random() * 0.45) * stageH;
-        spawnHeart(rx, ry, 16 + Math.random() * 10);
-        if (i % 2 === 0) spawnSparkle(rx, ry, true);
+        const hp = artToScreen(0.28 + Math.random() * 0.44, 0.30 + Math.random() * 0.45);
+        spawnHeart(hp.x, hp.y, 16 + Math.random() * 10);
+        if (i % 2 === 0) spawnSparkle(hp.x, hp.y, true);
       }, i * 55);
     }
 
@@ -816,16 +920,17 @@
     const toy = TOY_CATALOG.find(t => t.id === toyId);
     if (!toy) return;
 
+    const ap = screenToArt(x, y);
     const familyBonus = save.hasPuppies && save.familyMode;
     if (familyBonus) {
       audio.playPuppyYip(1.15);
-      spawnWhisper('Lola & the pups LOVE it! ♥', x / stageW, Math.max(0.24, y / stageH - 0.14), 'teal');
+      spawnWhisper('Lola & the pups LOVE it! ♥', ap.ix, Math.max(0.22, ap.iy - 0.14), 'teal');
     } else if (toyId === 'ball') {
-      spawnWhisper('*catch!* Good ball! 🎾', x / stageW, Math.max(0.24, y / stageH - 0.13), 'gold');
+      spawnWhisper('*catch!* Good ball! 🎾', ap.ix, Math.max(0.22, ap.iy - 0.13), 'gold');
     } else if (toyId === 'duck') {
-      spawnWhisper('SQUEAK SQUEAK! 🦆', x / stageW, Math.max(0.24, y / stageH - 0.13), 'gold');
+      spawnWhisper('SQUEAK SQUEAK! 🦆', ap.ix, Math.max(0.22, ap.iy - 0.13), 'gold');
     } else if (toyId === 'rope') {
-      spawnWhisper('*happy tug-of-war!* ♥', x / stageW, Math.max(0.24, y / stageH - 0.13), 'rose');
+      spawnWhisper('*happy tug-of-war!* ♥', ap.ix, Math.max(0.22, ap.iy - 0.13), 'rose');
     }
 
     for (let i = 0; i < 8; i++) {
@@ -835,7 +940,7 @@
 
     spawnFloatingCoin(x - 18, y, Math.ceil(toy.coinReward / 2));
     spawnFloatingCoin(x + 18, y, Math.floor(toy.coinReward / 2));
-    earnHearts(toy.heartReward + (familyBonus ? 1 : 0), x / stageW, y / stageH);
+    earnHearts(toy.heartReward + (familyBonus ? 1 : 0), ap.ix, ap.iy);
     addAffection(toy.affectionGain);
   }
 
@@ -853,11 +958,12 @@
         ? { x: 0.51, y: 0.68 }
         : { x: 0.64, y: 0.56 };
 
+    const targetPt = artToScreen(targetN.x, targetN.y);
     state.treatsInFlight.push({
       startX: stageW * 0.5,
-      startY: stageH * 0.96,
-      targetX: stageW * targetN.x,
-      targetY: stageH * targetN.y,
+      startY: stageH * 0.94,
+      targetX: targetPt.x,
+      targetY: targetPt.y,
       t: 0,
       duration: 0.52,
       rot: 0
@@ -873,12 +979,13 @@
     for (let i = 0; i < 12; i++) spawnCrumb(x, y);
     for (let i = 0; i < 6; i++) spawnHeart(x + (Math.random() - 0.5) * 40, y - 10, 15);
 
+    const artPt = screenToArt(x, y);
     const familySnack = save.hasPuppies && save.familyMode;
     if (familySnack) audio.playPuppyYip(1.05);
-    spawnWhisper(familySnack ? '*crunch!* Treats for everyone! 🦴' : '*crunch crunch!* YUM! 🦴', x / stageW, Math.max(0.24, y / stageH - 0.12), 'gold');
+    spawnWhisper(familySnack ? '*crunch!* Treats for everyone! 🦴' : '*crunch crunch!* YUM! 🦴', artPt.ix, Math.max(0.22, artPt.iy - 0.12), 'gold');
 
     spawnFloatingCoin(x, y, 4);
-    earnHearts(3, x / stageW, y / stageH);
+    earnHearts(3, artPt.ix, artPt.iy);
     addAffection(16);
 
     state.targetLeanY = -6;
@@ -887,22 +994,21 @@
   }
 
   // --- Nose Boop ---
-  function doNoseBoop(nx, ny) {
+  function doNoseBoop(ix, iy) {
     save.boops += 1;
     persistSave();
     audio.playBoop();
     recordSpotDiscovery({ id: 'nose' });
     state.lastPetTime = performance.now();
 
-    const x = nx * stageW;
-    const y = ny * stageH;
-    for (let i = 0; i < 7; i++) spawnSparkle(x, y, false);
-    spawnHeart(x, y - 10, 16, '#e86578');
-    spawnFloatingCoin(x, y, 3);
-    earnHearts(2, nx, ny);
+    const pt = artToScreen(ix, iy);
+    for (let i = 0; i < 7; i++) spawnSparkle(pt.x, pt.y, false);
+    spawnHeart(pt.x, pt.y - 10, 16, '#e86578');
+    spawnFloatingCoin(pt.x, pt.y, 3);
+    earnHearts(2, ix, iy);
 
     const lines = ['*boop!* 🐽', 'boop the snoot!', '*happy sniff*', 'hehe! ♥'];
-    spawnWhisper(lines[Math.floor(Math.random() * lines.length)], nx, ny - 0.08, 'rose');
+    spawnWhisper(lines[Math.floor(Math.random() * lines.length)], ix, iy - 0.08, 'rose');
 
     state.targetLeanY = -5;
     state.targetLeanRot = -0.8;
@@ -936,11 +1042,12 @@
 
     toyTray.classList.remove('hidden');
     toyTray.innerHTML = '';
+    const compact = stageW < 560;
     for (const toy of ownedActive) {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = `toy-pill-btn ${state.toyCooldowns[toy.id] > 0 ? 'cooldown' : ''}`;
-      btn.innerHTML = `<span>${toy.iconHtml}</span><span>${toy.name}</span>`;
+      btn.innerHTML = `<span>${toy.iconHtml}</span><span>${compact ? toy.shortName : toy.name}</span>`;
       btn.title = `Play with ${toy.name}`;
       btn.addEventListener('click', () => playWithToy(toy.id));
       toyTray.appendChild(btn);
@@ -1113,8 +1220,9 @@
     const rect = stage.getBoundingClientRect();
     state.px = e.clientX - rect.left;
     state.py = e.clientY - rect.top;
-    state.nx = state.px / rect.width;
-    state.ny = state.py / rect.height;
+    const artPt = screenToArt(state.px, state.py);
+    state.nx = artPt.ix;
+    state.ny = artPt.iy;
 
     if (e.pointerType !== 'touch') {
       petCursor.style.transform = `translate3d(${state.px}px, ${state.py}px, 0)`;
@@ -1429,6 +1537,22 @@
     if (next) audio.playWarmNote(587.33, 0, 0.07);
   });
 
+  // Fullscreen toggle (Android Chrome & desktop browsers that support Fullscreen API)
+  const fsSupported = Boolean(document.fullscreenEnabled || document.webkitFullscreenEnabled);
+  if (fsSupported) {
+    btnFullscreen.classList.remove('hidden');
+    btnFullscreen.addEventListener('click', () => {
+      const root = document.documentElement;
+      if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+        if (root.requestFullscreen) root.requestFullscreen().catch(() => {});
+        else if (root.webkitRequestFullscreen) root.webkitRequestFullscreen();
+      } else {
+        if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
+        else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+      }
+    });
+  }
+
   function openJournal() {
     renderJournalModal();
     modal.classList.remove('hidden');
@@ -1453,6 +1577,7 @@
     if (e.key.toLowerCase() === 's') actionShopBtn.click();
     if (e.key.toLowerCase() === 'm') btnSound.click();
     if (e.key.toLowerCase() === 'r') actionBellyBtn.click();
+    if (e.key.toLowerCase() === 'f' && fsSupported) btnFullscreen.click();
     if (e.key.toLowerCase() === 'k' && !actionKissBtn.classList.contains('hidden')) triggerLolaKiss();
   });
 
@@ -1812,41 +1937,40 @@
       }
     }
 
-    // 6. Active Toy Animations!
+    // 6. Active Toy Animations (mapped directly to Lola's artwork coordinates!)
     for (let i = state.activeToys.length - 1; i >= 0; i--) {
       const a = state.activeToys[i];
       a.t += dt / a.duration;
 
       if (a.id === 'ball') {
         const p = Math.min(1, a.t);
-        const bx = stageW * (0.14 + p * 0.56);
         const bounceWave = Math.abs(Math.sin(p * Math.PI * 3));
         const damping = 1 - p * 0.65;
-        const by = stageH * 0.78 - bounceWave * stageH * 0.30 * damping;
-        drawTennisBall(bx, by, p * 18);
+        const pt = artToScreen(0.18 + p * 0.50, 0.78 - bounceWave * 0.30 * damping);
+        drawTennisBall(pt.x, pt.y, p * 18);
 
         if (p > 0.34 && a.bouncesTriggered === 0) { a.bouncesTriggered = 1; audio.playBallBounce(1.12); }
         if (p > 0.67 && a.bouncesTriggered === 1) { a.bouncesTriggered = 2; audio.playBallBounce(1.25); }
         if (p >= 1) {
-          finishToyPlay('ball', bx, by);
+          finishToyPlay('ball', pt.x, pt.y);
           state.activeToys.splice(i, 1);
         }
       } else if (a.id === 'duck') {
         const p = Math.min(1, a.t);
-        const dx = stageW * 0.64;
-        const dy = stageH * (0.70 - Math.abs(Math.sin(p * Math.PI * 3)) * 0.08);
+        const pt = artToScreen(0.64, 0.70 - Math.abs(Math.sin(p * Math.PI * 3)) * 0.08);
         const squeeze = Math.sin(p * Math.PI * 6) * 0.16;
-        drawSqueakyDuck(dx, dy, 1 + squeeze, 1 - squeeze);
-        if (Math.random() < 0.14) spawnMusicNote(dx + (Math.random() - 0.5) * 30, dy - 22);
+        drawSqueakyDuck(pt.x, pt.y, 1 + squeeze, 1 - squeeze);
+        if (Math.random() < 0.14) spawnMusicNote(pt.x + (Math.random() - 0.5) * 30, pt.y - 22);
         if (p >= 1) {
-          finishToyPlay('duck', dx, dy);
+          finishToyPlay('duck', pt.x, pt.y);
           state.activeToys.splice(i, 1);
         }
       } else if (a.id === 'rope') {
         const p = Math.min(1, a.t);
         const wiggle = Math.sin(p * Math.PI * 8);
-        const rx = stageW * 0.60 + wiggle * 24;
-        const ry = stageH * 0.64;
+        const pt = artToScreen(0.60, 0.64);
+        const rx = pt.x + wiggle * 22;
+        const ry = pt.y;
         drawRopeToy(rx, ry, wiggle * 0.35);
         state.targetLeanX = wiggle * 6;
         if (p >= 1) {
@@ -1935,6 +2059,10 @@
   for (const [key, img] of Object.entries(layers)) {
     img.classList.toggle('active', key === state.pose);
   }
+  if (layers[state.pose]) {
+    ambientBg.src = layers[state.pose].src;
+  }
+  updateArtLayout();
   renderToyTray();
   updateUI();
   requestAnimationFrame(tick);

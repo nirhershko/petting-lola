@@ -3,8 +3,8 @@
 A cozy interactive web game where you stroke Lola the German Shepherd, earn Paw Coins to buy interactive toys, collect Hearts, and welcome Lola's 3 adorable German Shepherd puppies!
 
 ## Play Online
-Once GitHub Pages is enabled on this repository, open:
-`https://<your-username>.github.io/<repo-name>/`
+Play directly in your browser (desktop or mobile):
+**[https://nirhershko.github.io/petting-lola/](https://nirhershko.github.io/petting-lola/)**
 
 ## Features
 - **7 hand-painted expressions & family scenes of Lola** (`idle`, `happy`, `bliss`, `belly rubs`, `Lola Kiss!`, `Lola & her 3 Puppies`, and `Happy Family`)
